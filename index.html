@@ -1,0 +1,1199 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mtaxi - Servicio de Mototaxis</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        bg: {
+                            base: '#09090B',
+                            surface: '#18181B',
+                            elevated: '#27272A',
+                        },
+                        taxi: {
+                            red: '#DC2626',
+                            bright: '#EF4444',
+                            dark: '#991B1B',
+                        },
+                        avail: '#16A34A'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #09090B;
+            color: #F4F4F5;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        @keyframes pulse-green {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.6; transform: scale(1.15); }
+        }
+        .animate-pulse-green { animation: pulse-green 1.8s infinite ease-in-out; }
+    </style>
+</head>
+<body class="min-h-screen flex justify-center bg-[#09090B] text-zinc-100">
+
+    <!-- Contenedor Mobile-First -->
+    <div class="w-full max-w-md min-h-screen bg-[#09090B] flex flex-col relative shadow-2xl border-x border-zinc-800/70">
+
+        <!-- ========================================== -->
+        <!-- HEADER & NAVIGATION                        -->
+        <!-- ========================================== -->
+        <header class="sticky top-0 z-30 bg-[#18181B]/95 backdrop-blur border-b border-zinc-800">
+            <div class="px-4 py-3 flex items-center justify-between gap-2">
+                <!-- Logo SVG Mototaxi + Título -->
+                <div class="flex items-center gap-2.5">
+                    <div class="w-11 h-11 rounded-2xl bg-white flex items-center justify-center shadow-lg shadow-red-950/60 ring-2 ring-[#DC2626] shrink-0 p-1">
+                        <!-- Ilustración SVG frontal detallada de mototaxi rojo y negro -->
+                        <svg viewBox="0 0 64 64" class="w-full h-full" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Logo Mtaxi">
+                            <!-- Espejos laterales -->
+                            <path d="M16 20L10 14M48 20L54 14" stroke="#52525B" stroke-width="2" stroke-linecap="round"/>
+                            <circle cx="9" cy="13" r="3.2" fill="#27272A" stroke="#09090B" stroke-width="1.2"/>
+                            <circle cx="55" cy="13" r="3.2" fill="#27272A" stroke="#09090B" stroke-width="1.2"/>
+                            <!-- Ruedas traseras -->
+                            <rect x="11" y="44" width="6.5" height="12" rx="3" fill="#18181B" stroke="#09090B" stroke-width="1"/>
+                            <rect x="46.5" y="44" width="6.5" height="12" rx="3" fill="#18181B" stroke="#09090B" stroke-width="1"/>
+                            <!-- Techo negro -->
+                            <path d="M16 12C16 7.5 22 6 32 6C42 6 48 7.5 48 12L49 16H15L16 12Z" fill="#18181B" stroke="#09090B" stroke-width="1.2"/>
+                            <!-- Carrocería roja principal -->
+                            <path d="M15 15H49L51 38C51 44 48 48 43 48H21C16 48 13 44 13 38L15 15Z" fill="#DC2626" stroke="#09090B" stroke-width="1.4"/>
+                            <!-- Parabrisas con reflejo y limpiaparabrisas -->
+                            <rect x="18" y="13" width="28" height="16" rx="4" fill="#CBD5E1" stroke="#18181B" stroke-width="1.8"/>
+                            <path d="M21 15L29 15L23 27H19.5C19.5 27 19.5 19 21 15Z" fill="#FFFFFF" fill-opacity="0.45"/>
+                            <path d="M32 28L41 16.5" stroke="#09090B" stroke-width="1.6" stroke-linecap="round"/>
+                            <circle cx="32" cy="28" r="1.4" fill="#09090B"/>
+                            <!-- Direccionales ámbar -->
+                            <rect x="17" y="31" width="7" height="3.2" rx="1.2" fill="#F59E0B" stroke="#78350F" stroke-width="0.7"/>
+                            <rect x="40" y="31" width="7" height="3.2" rx="1.2" fill="#F59E0B" stroke="#78350F" stroke-width="0.7"/>
+                            <!-- Parrilla / Bisel frontal negro -->
+                            <path d="M16 36.5C16 35.5 17 35 18 35H46C47 35 48 35.5 48 36.5L47 41.5L39 43.5L36 47H28L25 43.5L17 41.5L16 36.5Z" fill="#18181B" stroke="#09090B" stroke-width="1"/>
+                            <!-- Faros redondos -->
+                            <circle cx="23" cy="39.5" r="3.4" fill="#E4E4E7" stroke="#52525B" stroke-width="1"/>
+                            <circle cx="23" cy="39.5" r="1.6" fill="#FFFFFF"/>
+                            <circle cx="41" cy="39.5" r="3.4" fill="#E4E4E7" stroke="#52525B" stroke-width="1"/>
+                            <circle cx="41" cy="39.5" r="1.6" fill="#FFFFFF"/>
+                            <!-- Guardabarros rojo frontal -->
+                            <path d="M26.5 49C26.5 46 28.8 44.5 32 44.5C35.2 44.5 37.5 46 37.5 49H26.5Z" fill="#EF4444" stroke="#09090B" stroke-width="1.2"/>
+                            <!-- Rueda central delantera -->
+                            <rect x="28.5" y="48.5" width="7" height="11" rx="3.2" fill="#18181B" stroke="#09090B" stroke-width="1"/>
+                            <line x1="32" y1="50" x2="32" y2="58" stroke="#3F3F46" stroke-width="1.2" stroke-linecap="round"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="text-xl font-extrabold tracking-tight leading-none">
+                            <span class="text-[#DC2626]">M</span><span class="text-white">taxi</span>
+                        </h1>
+                        <p class="text-[11px] text-zinc-400 font-medium mt-0.5">Servicio de Mototaxis</p>
+                    </div>
+                </div>
+
+                <!-- Botón Configuración Supabase -->
+                <button onclick="openSupabaseModal()" title="Configuración Supabase"
+                    class="px-2.5 py-2 rounded-xl bg-[#27272A] hover:bg-zinc-700 text-zinc-200 border border-zinc-700 transition active:scale-95 flex items-center gap-1.5 text-xs font-semibold">
+                    <i data-lucide="database" class="w-4 h-4 text-[#EF4444]"></i>
+                    <span class="hidden sm:inline">Supabase</span>
+                </button>
+            </div>
+
+            <!-- Segmented Tab Switcher -->
+            <div class="px-4 pb-3">
+                <div class="bg-[#09090B] p-1 rounded-xl flex gap-1 border border-zinc-800">
+                    <button id="tab-client" onclick="switchMode('client')"
+                        class="flex-1 py-2.5 text-xs font-extrabold rounded-lg transition-all duration-200 flex items-center justify-center gap-1.5 bg-[#DC2626] text-white shadow">
+                        <i data-lucide="user" class="w-4 h-4"></i>
+                        Cliente
+                    </button>
+                    <button id="tab-driver" onclick="switchMode('driver')"
+                        class="flex-1 py-2.5 text-xs font-extrabold rounded-lg transition-all duration-200 flex items-center justify-center gap-1.5 text-zinc-400 hover:text-white">
+                        <span class="w-5 h-5 rounded-md bg-white ring-1 ring-[#DC2626]/70 flex items-center justify-center shrink-0 p-0.5">
+                            <svg viewBox="0 0 64 64" class="w-full h-full" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M16 20L10 14M48 20L54 14" stroke="#3F3F46" stroke-width="2.4" stroke-linecap="round"/>
+                                <circle cx="9" cy="13" r="3" fill="#18181B"/>
+                                <circle cx="55" cy="13" r="3" fill="#18181B"/>
+                                <rect x="11" y="44" width="6.5" height="12" rx="3" fill="#18181B"/>
+                                <rect x="46.5" y="44" width="6.5" height="12" rx="3" fill="#18181B"/>
+                                <path d="M16 12C16 7.5 22 6 32 6C42 6 48 7.5 48 12L49 16H15L16 12Z" fill="#18181B"/>
+                                <path d="M15 15H49L51 38C51 44 48 48 43 48H21C16 48 13 44 13 38L15 15Z" fill="#DC2626"/>
+                                <rect x="18" y="13" width="28" height="16" rx="4" fill="#E2E8F0" stroke="#18181B" stroke-width="1.8"/>
+                                <path d="M32 28L41 16.5" stroke="#09090B" stroke-width="2" stroke-linecap="round"/>
+                                <rect x="17" y="31" width="7" height="3.2" rx="1.2" fill="#F59E0B"/>
+                                <rect x="40" y="31" width="7" height="3.2" rx="1.2" fill="#F59E0B"/>
+                                <path d="M16 36.5H48L47 41.5L39 43.5L36 47H28L25 43.5L17 41.5L16 36.5Z" fill="#18181B"/>
+                                <circle cx="23" cy="39.5" r="3.2" fill="#FFFFFF"/>
+                                <circle cx="41" cy="39.5" r="3.2" fill="#FFFFFF"/>
+                                <path d="M26.5 49C26.5 46 28.8 44.5 32 44.5C35.2 44.5 37.5 46 37.5 49H26.5Z" fill="#EF4444"/>
+                                <rect x="28.5" y="48.5" width="7" height="11" rx="3.2" fill="#18181B"/>
+                            </svg>
+                        </span>
+                        Conductor (Dueño)
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Toast Notification -->
+        <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 transition-all duration-300 opacity-0 pointer-events-none w-[90%] max-w-sm">
+            <div class="bg-[#27272A] text-white px-4 py-3 rounded-xl shadow-2xl border border-zinc-700 flex items-center gap-3 text-xs font-semibold">
+                <i id="toast-icon" data-lucide="check-circle" class="w-4 h-4 text-[#16A34A] shrink-0"></i>
+                <span id="toast-message">Mensaje</span>
+            </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- MODO 1: CLIENTE                            -->
+        <!-- ========================================== -->
+        <main id="view-client" class="flex-1 p-4 pb-10 space-y-4">
+
+            <!-- 1. Active Ride Banner (cuando hay carrera en curso) -->
+            <section id="active-ride-banner" class="hidden bg-[#18181B] rounded-2xl p-4 border-2 border-[#DC2626] shadow-lg shadow-red-950/30 space-y-3">
+                <div class="flex items-center justify-between">
+                    <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#EF4444] flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-[#EF4444] animate-pulse"></span>
+                        Carrera en curso
+                    </span>
+                    <span id="banner-plate" class="text-[11px] font-mono font-extrabold bg-[#27272A] text-white px-2 py-0.5 rounded-md border border-zinc-700">MT-101</span>
+                </div>
+
+                <div class="flex items-center gap-3">
+                    <img id="banner-photo" src="" alt="Mototaxi" class="w-12 h-12 rounded-xl object-cover border border-zinc-700 bg-[#27272A] shrink-0">
+                    <div class="min-w-0 flex-1">
+                        <p id="banner-id" class="text-xs font-bold text-zinc-200 truncate">ID: 0601-1990-01234</p>
+                        <p class="text-xs text-zinc-400 truncate mt-0.5">Destino: <span id="banner-dest" class="text-white font-semibold">Parque Central</span></p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5 pt-1">
+                    <a id="banner-wa-link" href="#" target="_blank" rel="noopener"
+                        class="py-2.5 rounded-xl bg-[#27272A] hover:bg-zinc-700 text-white border border-zinc-700 text-xs font-bold flex items-center justify-center gap-1.5 transition">
+                        <i data-lucide="message-circle" class="w-4 h-4 text-[#16A34A]"></i>
+                        Abrir WhatsApp
+                    </a>
+                    <button type="button" onclick="openReviewModal()"
+                        class="py-2.5 rounded-xl bg-[#DC2626] hover:bg-[#EF4444] text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition active:scale-95">
+                        <i data-lucide="flag" class="w-4 h-4"></i>
+                        Finalizar carrera
+                    </button>
+                </div>
+            </section>
+
+            <!-- 2. Simple Client Profile Bar -->
+            <section class="bg-[#18181B] rounded-2xl p-3.5 border border-zinc-800 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-10 h-10 rounded-xl bg-[#27272A] border border-zinc-700 flex items-center justify-center shrink-0 text-[#EF4444]">
+                        <i data-lucide="user-circle-2" class="w-5 h-5"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <p id="profile-bar-name" class="text-sm font-bold text-white truncate">Invitado</p>
+                        <p id="profile-bar-phone" class="text-xs text-zinc-400 truncate">Agrega tu nombre y teléfono</p>
+                    </div>
+                </div>
+                <button type="button" onclick="openClientProfileModal()"
+                    class="px-3 py-2 rounded-xl bg-[#27272A] hover:bg-zinc-700 border border-zinc-700 text-xs font-bold text-white shrink-0 transition active:scale-95">
+                    Editar
+                </button>
+            </section>
+
+            <!-- 3. Trip Setup Card -->
+            <section class="bg-[#18181B] rounded-2xl p-4 border border-zinc-800 space-y-3.5">
+                <h2 class="text-sm font-extrabold text-white flex items-center gap-2">
+                    <i data-lucide="navigation" class="w-4 h-4 text-[#EF4444]"></i>
+                    Configura tu viaje
+                </h2>
+
+                <!-- Destino + Quick chips -->
+                <div>
+                    <label class="block text-[11px] font-bold text-zinc-400 uppercase mb-1.5">Destino *</label>
+                    <input type="text" id="trip-destination" placeholder="¿A dónde vas hoy?"
+                        class="w-full px-3.5 py-2.5 bg-[#09090B] border border-zinc-700 rounded-xl text-sm text-white placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-[#DC2626] focus:border-transparent">
+                    <div class="flex gap-2 overflow-x-auto no-scrollbar pt-2.5 pb-0.5">
+                        <button type="button" onclick="setDestination('Parque Central')" class="px-3 py-1.5 rounded-full text-xs font-semibold bg-[#27272A] hover:bg-[#DC2626] text-zinc-200 hover:text-white border border-zinc-700 shrink-0 transition">Parque Central</button>
+                        <button type="button" onclick="setDestination('Mercado Municipal')" class="px-3 py-1.5 rounded-full text-xs font-semibold bg-[#27272A] hover:bg-[#DC2626] text-zinc-200 hover:text-white border border-zinc-700 shrink-0 transition">Mercado Municipal</button>
+                        <button type="button" onclick="setDestination('Centro de Salud')" class="px-3 py-1.5 rounded-full text-xs font-semibold bg-[#27272A] hover:bg-[#DC2626] text-zinc-200 hover:text-white border border-zinc-700 shrink-0 transition">Centro de Salud</button>
+                        <button type="button" onclick="setDestination('Terminal de Buses')" class="px-3 py-1.5 rounded-full text-xs font-semibold bg-[#27272A] hover:bg-[#DC2626] text-zinc-200 hover:text-white border border-zinc-700 shrink-0 transition">Terminal de Buses</button>
+                        <button type="button" onclick="setDestination('Supermercado')" class="px-3 py-1.5 rounded-full text-xs font-semibold bg-[#27272A] hover:bg-[#DC2626] text-zinc-200 hover:text-white border border-zinc-700 shrink-0 transition">Supermercado</button>
+                        <button type="button" onclick="setDestination('Escuela')" class="px-3 py-1.5 rounded-full text-xs font-semibold bg-[#27272A] hover:bg-[#DC2626] text-zinc-200 hover:text-white border border-zinc-700 shrink-0 transition">Escuela</button>
+                    </div>
+                </div>
+
+                <!-- Ubicación GPS -->
+                <div>
+                    <label class="block text-[11px] font-bold text-zinc-400 uppercase mb-1.5">Tu Ubicación (Origen) *</label>
+                    <div class="flex gap-2">
+                        <input type="text" id="trip-location" placeholder="Pulsa GPS o escribe tu dirección"
+                            class="flex-1 px-3.5 py-2.5 bg-[#09090B] border border-zinc-700 rounded-xl text-sm text-white placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-[#DC2626]">
+                        <button type="button" onclick="captureGPS()" id="btn-gps"
+                            class="px-3.5 py-2.5 bg-[#DC2626] hover:bg-[#EF4444] text-white rounded-xl text-xs font-extrabold flex items-center gap-1.5 shrink-0 transition active:scale-95">
+                            <i data-lucide="crosshair" class="w-4 h-4"></i>
+                            GPS
+                        </button>
+                    </div>
+                    <p id="gps-status" class="text-[11px] text-zinc-500 mt-1.5">Pulsa "GPS" para enviar tu enlace exacto de Google Maps.</p>
+                </div>
+            </section>
+
+            <!-- 4. Mototaxis Directory -->
+            <section class="space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                    <h2 class="text-sm font-extrabold text-white flex items-center gap-2">
+                        <span class="w-7 h-7 rounded-lg bg-[#F4F4F5] ring-1 ring-[#DC2626] flex items-center justify-center shrink-0 p-0.5 shadow-sm">
+                            <svg viewBox="0 0 64 64" class="w-full h-full" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M16 20L10 14M48 20L54 14" stroke="#3F3F46" stroke-width="2.2" stroke-linecap="round"/>
+                                <circle cx="9" cy="13" r="3.2" fill="#18181B"/>
+                                <circle cx="55" cy="13" r="3.2" fill="#18181B"/>
+                                <path d="M16 12C16 7.5 22 6 32 6C42 6 48 7.5 48 12L49 16H15L16 12Z" fill="#18181B" stroke="#09090B" stroke-width="1.2"/>
+                                <path d="M15 15H49L51 38C51 44 48 48 43 48H21C16 48 13 44 13 38L15 15Z" fill="#DC2626"/>
+                                <rect x="18" y="13" width="28" height="16" rx="4" fill="#CBD5E1" stroke="#18181B" stroke-width="1.5"/>
+                                <path d="M32 28L41 16.5" stroke="#09090B" stroke-width="1.8" stroke-linecap="round"/>
+                                <rect x="17" y="31" width="7" height="3" rx="1" fill="#F59E0B"/>
+                                <rect x="40" y="31" width="7" height="3" rx="1" fill="#F59E0B"/>
+                                <path d="M16 36.5H48L47 41.5L39 43.5L36 47H28L25 43.5L17 41.5L16 36.5Z" fill="#18181B"/>
+                                <circle cx="23" cy="39.5" r="3" fill="#FFFFFF"/>
+                                <circle cx="41" cy="39.5" r="3" fill="#FFFFFF"/>
+                                <path d="M26.5 49C26.5 46 28.8 44.5 32 44.5C35.2 44.5 37.5 46 37.5 49H26.5Z" fill="#EF4444"/>
+                                <rect x="28.5" y="48.5" width="7" height="11" rx="3" fill="#18181B"/>
+                                <rect x="11" y="44" width="6" height="12" rx="3" fill="#18181B"/>
+                                <rect x="47" y="44" width="6" height="12" rx="3" fill="#18181B"/>
+                            </svg>
+                        </span>
+                        Mototaxis
+                    </h2>
+
+                    <!-- Filter: Todos / Solo disponibles -->
+                    <div class="flex bg-[#18181B] p-0.5 rounded-lg border border-zinc-800">
+                        <button type="button" id="filter-all" onclick="setFilter('all')"
+                            class="px-2.5 py-1 text-[11px] font-bold rounded-md bg-[#27272A] text-white transition">
+                            Todos
+                        </button>
+                        <button type="button" id="filter-avail" onclick="setFilter('available')"
+                            class="px-2.5 py-1 text-[11px] font-bold rounded-md text-zinc-400 hover:text-white transition">
+                            Solo disponibles
+                        </button>
+                    </div>
+                </div>
+
+                <div id="mototaxis-list" class="space-y-3">
+                    <!-- Renderizado dinámico -->
+                </div>
+            </section>
+        </main>
+
+        <!-- ========================================== -->
+        <!-- MODO 2: CONDUCTOR (DUEÑO)                  -->
+        <!-- ========================================== -->
+        <main id="view-driver" class="hidden flex-1 p-4 pb-10 space-y-4">
+
+            <!-- Sub-tabs (cuando NO está logueado) -->
+            <div id="driver-subtabs" class="bg-[#18181B] p-1 rounded-xl flex gap-1 border border-zinc-800">
+                <button type="button" id="subtab-login" onclick="switchDriverTab('login')"
+                    class="flex-1 py-2 text-xs font-extrabold rounded-lg bg-[#27272A] text-white transition">
+                    Ingresar (Dueño)
+                </button>
+                <button type="button" id="subtab-register" onclick="switchDriverTab('register')"
+                    class="flex-1 py-2 text-xs font-extrabold rounded-lg text-zinc-400 hover:text-white transition">
+                    Registrar Mototaxi
+                </button>
+            </div>
+
+            <!-- Subvista: Login Dueño -->
+            <section id="driver-login-card" class="bg-[#18181B] rounded-2xl p-5 border border-zinc-800 space-y-4">
+                <div class="text-center space-y-1.5">
+                    <div class="w-12 h-12 rounded-2xl bg-[#27272A] border border-zinc-700 text-[#EF4444] flex items-center justify-center mx-auto">
+                        <i data-lucide="shield-check" class="w-6 h-6"></i>
+                    </div>
+                    <h2 class="text-base font-extrabold text-white">Acceso exclusivo del dueño</h2>
+                    <p class="text-xs text-zinc-400">Solo el propietario autenticado puede cambiar la disponibilidad de su mototaxi.</p>
+                </div>
+
+                <form onsubmit="handleDriverLogin(event)" class="space-y-3">
+                    <div>
+                        <label class="block text-[11px] font-bold text-zinc-400 uppercase mb-1">Placa o ID del Conductor *</label>
+                        <input type="text" id="login-id" required placeholder="Ej: MT-101 o 0601-1990-01234"
+                            class="w-full px-3.5 py-2.5 bg-[#09090B] border border-zinc-700 rounded-xl text-sm text-white placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-[#DC2626]">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-zinc-400 uppercase mb-1">PIN Secreto *</label>
+                        <input type="password" id="login-pin" required inputmode="numeric" placeholder="••••"
+                            class="w-full px-3.5 py-2.5 bg-[#09090B] border border-zinc-700 rounded-xl text-sm text-white tracking-widest placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-[#DC2626]">
+                    </div>
+                    <button type="submit"
+                        class="w-full py-3 rounded-xl bg-[#DC2626] hover:bg-[#EF4444] text-white font-extrabold text-sm transition active:scale-[0.98]">
+                        Ingresar a mi panel
+                    </button>
+                </form>
+
+                <p class="text-[11px] text-center text-zinc-400 bg-[#09090B] border border-zinc-800 rounded-xl py-2.5 px-3">
+                    Demo: <span class="text-white font-mono font-bold">MT-101</span>, <span class="text-white font-mono font-bold">MT-204</span> o <span class="text-white font-mono font-bold">MT-308</span> | PIN: <span class="text-[#EF4444] font-mono font-extrabold">1234</span>
+                </p>
+            </section>
+
+            <!-- Subvista: Registrar Mototaxi -->
+            <section id="driver-register-card" class="hidden bg-[#18181B] rounded-2xl p-5 border border-zinc-800 space-y-4">
+                <h2 class="text-base font-extrabold text-white flex items-center gap-2">
+                    <i data-lucide="plus-circle" class="w-5 h-5 text-[#EF4444]"></i>
+                    Registrar Nuevo Mototaxi
+                </h2>
+
+                <form onsubmit="handleDriverRegister(event)" class="space-y-3">
+                    <!-- Foto con vista previa -->
+                    <div class="flex items-center gap-3.5 bg-[#09090B] p-3 rounded-xl border border-dashed border-zinc-700">
+                        <img id="reg-photo-preview" src="" alt="Vista previa" class="w-16 h-16 rounded-xl object-cover bg-[#27272A] border border-zinc-700 shrink-0">
+                        <div class="min-w-0 flex-1">
+                            <label class="block text-xs font-bold text-zinc-300 mb-1">Foto del mototaxi</label>
+                            <input type="file" accept="image/*" onchange="handlePhotoUpload(event)"
+                                class="block w-full text-[11px] text-zinc-400 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-[11px] file:font-bold file:bg-[#DC2626] file:text-white hover:file:bg-[#EF4444] cursor-pointer">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-[11px] font-bold text-zinc-400 uppercase mb-1">Placa *</label>
+                            <input type="text" id="reg-plate" required placeholder="MT-410"
+                                class="w-full px-3 py-2.5 bg-[#09090B] border border-zinc-700 rounded-xl text-sm font-mono uppercase text-white focus:outline-none focus:ring-2 focus:ring-[#DC2626]">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-zinc-400 uppercase mb-1">PIN Secreto *</label>
+                            <input type="password" id="reg-pin" required minlength="4" inputmode="numeric" placeholder="4+ dígitos"
+                                class="w-full px-3 py-2.5 bg-[#09090B] border border-zinc-700 rounded-xl text-sm text-white tracking-widest focus:outline-none focus:ring-2 focus:ring-[#DC2626]">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-[11px] font-bold text-zinc-400 uppercase mb-1">ID del Conductor *</label>
+                        <input type="text" id="reg-id" required placeholder="0601-1992-01234"
+                            class="w-full px-3 py-2.5 bg-[#09090B] border border-zinc-700 rounded-xl text-sm text-white focus:outline-none focus:ring-2 focus:ring-[#DC2626]">
+                    </div>
+
+                    <div>
+                        <label class="block text-[11px] font-bold text-zinc-400 uppercase mb-1">WhatsApp (con código país) *</label>
+                        <input type="tel" id="reg-wa" required placeholder="50499887766" value="504"
+                            class="w-full px-3 py-2.5 bg-[#09090B] border border-zinc-700 rounded-xl text-sm text-white focus:outline-none focus:ring-2 focus:ring-[#DC2626]">
+                    </div>
+
+                    <button type="submit"
+                        class="w-full py-3 rounded-xl bg-[#DC2626] hover:bg-[#EF4444] text-white font-extrabold text-sm transition active:scale-[0.98]">
+                        Registrar e Ingresar
+                    </button>
+                </form>
+            </section>
+
+            <!-- Subvista: Owner Dashboard (autenticado) -->
+            <section id="driver-dashboard" class="hidden space-y-4">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-sm font-extrabold text-white flex items-center gap-2">
+                        <i data-lucide="gauge" class="w-4 h-4 text-[#EF4444]"></i>
+                        Mi Mototaxi
+                    </h2>
+                    <button type="button" onclick="handleDriverLogout()"
+                        class="px-3 py-1.5 rounded-xl bg-[#27272A] hover:bg-zinc-700 border border-zinc-700 text-xs font-bold text-zinc-200 flex items-center gap-1.5 transition">
+                        <i data-lucide="log-out" class="w-3.5 h-3.5 text-[#EF4444]"></i>
+                        Cerrar sesión
+                    </button>
+                </div>
+
+                <div id="owner-card-container" class="space-y-4">
+                    <!-- Renderizado dinámico solo para el dueño -->
+                </div>
+            </section>
+        </main>
+
+        <!-- Footer -->
+        <footer class="mt-auto py-4 px-4 text-center border-t border-zinc-800/80 bg-[#09090B]">
+            <p class="text-[11px] font-semibold text-zinc-500">Mtaxi &copy; 2026 — Honduras</p>
+        </footer>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- MODAL: PERFIL SIMPLE DE CLIENTE            -->
+    <!-- ========================================== -->
+    <div id="modal-client-profile" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-[#18181B] border border-zinc-800 w-full max-w-md rounded-t-3xl sm:rounded-3xl overflow-hidden shadow-2xl">
+            <div class="px-5 py-4 border-b border-zinc-800 flex items-center justify-between">
+                <h3 class="font-extrabold text-white text-base flex items-center gap-2">
+                    <i data-lucide="user" class="w-5 h-5 text-[#EF4444]"></i>
+                    Tu Perfil de Cliente
+                </h3>
+                <button type="button" onclick="closeClientProfileModal()" class="text-zinc-400 hover:text-white p-1">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form onsubmit="saveClientProfile(event)" class="p-5 space-y-3.5">
+                <div>
+                    <label class="block text-[11px] font-bold text-zinc-400 uppercase mb-1">Tu Nombre *</label>
+                    <input type="text" id="input-client-name" required placeholder="Ej: Carlos Mendoza"
+                        class="w-full px-3.5 py-2.5 bg-[#09090B] border border-zinc-700 rounded-xl text-sm text-white focus:outline-none focus:ring-2 focus:ring-[#DC2626]">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-zinc-400 uppercase mb-1">Tu Número de Teléfono *</label>
+                    <input type="tel" id="input-client-phone" required placeholder="Ej: 9988-7766"
+                        class="w-full px-3.5 py-2.5 bg-[#09090B] border border-zinc-700 rounded-xl text-sm text-white focus:outline-none focus:ring-2 focus:ring-[#DC2626]">
+                </div>
+                <button type="submit"
+                    class="w-full py-3 rounded-xl bg-[#DC2626] hover:bg-[#EF4444] text-white font-extrabold text-sm transition active:scale-[0.98]">
+                    Guardar Perfil
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- MODAL: CALIFICAR Y FINALIZAR CARRERA       -->
+    <!-- ========================================== -->
+    <div id="modal-review" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-[#18181B] border border-zinc-800 w-full max-w-md rounded-t-3xl sm:rounded-3xl overflow-hidden shadow-2xl">
+            <div class="px-5 py-4 border-b border-zinc-800 flex items-center justify-between">
+                <h3 class="font-extrabold text-white text-base flex items-center gap-2">
+                    <i data-lucide="star" class="w-5 h-5 text-[#EF4444] fill-[#EF4444]"></i>
+                    Califica tu carrera
+                </h3>
+                <button type="button" onclick="closeReviewModal()" class="text-zinc-400 hover:text-white p-1">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form onsubmit="submitReview(event)" class="p-5 space-y-4 text-center">
+                <p class="text-xs text-zinc-400">Mototaxi <strong id="review-plate" class="text-white font-mono">MT-101</strong></p>
+
+                <div id="star-picker" class="flex justify-center gap-2 py-1">
+                    <button type="button" onclick="setRating(1)" class="p-1 transition hover:scale-110"><i data-lucide="star" class="w-9 h-9 text-[#EF4444] fill-[#EF4444]"></i></button>
+                    <button type="button" onclick="setRating(2)" class="p-1 transition hover:scale-110"><i data-lucide="star" class="w-9 h-9 text-[#EF4444] fill-[#EF4444]"></i></button>
+                    <button type="button" onclick="setRating(3)" class="p-1 transition hover:scale-110"><i data-lucide="star" class="w-9 h-9 text-[#EF4444] fill-[#EF4444]"></i></button>
+                    <button type="button" onclick="setRating(4)" class="p-1 transition hover:scale-110"><i data-lucide="star" class="w-9 h-9 text-[#EF4444] fill-[#EF4444]"></i></button>
+                    <button type="button" onclick="setRating(5)" class="p-1 transition hover:scale-110"><i data-lucide="star" class="w-9 h-9 text-[#EF4444] fill-[#EF4444]"></i></button>
+                </div>
+                <p id="rating-text" class="text-xs font-bold text-[#EF4444]">¡Excelente servicio!</p>
+
+                <div class="text-left">
+                    <label class="block text-[11px] font-bold text-zinc-400 uppercase mb-1">Comentario (opcional)</label>
+                    <textarea id="review-comment" rows="3" placeholder="¿Cómo estuvo el servicio?"
+                        class="w-full p-3 bg-[#09090B] border border-zinc-700 rounded-xl text-sm text-white placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-[#DC2626] resize-none"></textarea>
+                </div>
+
+                <button type="submit"
+                    class="w-full py-3 rounded-xl bg-[#DC2626] hover:bg-[#EF4444] text-white font-extrabold text-sm transition active:scale-[0.98]">
+                    Enviar reseña y finalizar
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- MODAL: CONFIGURACIÓN SUPABASE              -->
+    <!-- ========================================== -->
+    <div id="modal-supabase" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-[#18181B] border border-zinc-800 w-full max-w-md rounded-t-3xl sm:rounded-3xl overflow-hidden shadow-2xl">
+            <div class="px-5 py-4 border-b border-zinc-800 flex items-center justify-between">
+                <h3 class="font-extrabold text-white text-base flex items-center gap-2">
+                    <i data-lucide="database" class="w-5 h-5 text-[#EF4444]"></i>
+                    Configuración Supabase
+                </h3>
+                <button type="button" onclick="closeSupabaseModal()" class="text-zinc-400 hover:text-white p-1">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form onsubmit="saveSupabaseConfig(event)" class="p-5 space-y-3.5">
+                <p class="text-xs text-zinc-400 bg-[#09090B] border border-zinc-800 p-3 rounded-xl">
+                    Opcional: guarda tus credenciales de Supabase para futura sincronización en la nube. Actualmente la app guarda todo en <strong class="text-white">localStorage</strong>.
+                </p>
+                <div>
+                    <label class="block text-[11px] font-bold text-zinc-400 uppercase mb-1">Supabase URL</label>
+                    <input type="url" id="sb-url" placeholder="https://tu-proyecto.supabase.co"
+                        class="w-full px-3.5 py-2.5 bg-[#09090B] border border-zinc-700 rounded-xl text-xs font-mono text-white focus:outline-none focus:ring-2 focus:ring-[#DC2626]">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-zinc-400 uppercase mb-1">Supabase Anon Key</label>
+                    <textarea id="sb-key" rows="2" placeholder="eyJhbGciOiJIUzI1NiIs..."
+                        class="w-full px-3.5 py-2.5 bg-[#09090B] border border-zinc-700 rounded-xl text-xs font-mono text-white focus:outline-none focus:ring-2 focus:ring-[#DC2626] resize-none"></textarea>
+                </div>
+                <div class="flex gap-2">
+                    <button type="button" onclick="clearSupabaseConfig()"
+                        class="px-4 py-2.5 rounded-xl bg-[#27272A] hover:bg-zinc-700 text-zinc-200 text-xs font-bold transition">
+                        Limpiar
+                    </button>
+                    <button type="submit"
+                        class="flex-1 py-2.5 rounded-xl bg-[#DC2626] hover:bg-[#EF4444] text-white text-xs font-extrabold transition">
+                        Guardar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- JAVASCRIPT LOGIC                           -->
+    <!-- ========================================== -->
+    <script>
+        const KEYS = {
+            TAXIS: 'mtaxi_taxis_v3',
+            CLIENT: 'mtaxi_client_v3',
+            OWNER_SESSION: 'mtaxi_owner_v3',
+            ACTIVE_RIDE: 'mtaxi_active_ride_v3',
+            SUPABASE: 'mtaxi_supabase_v3'
+        };
+
+        // SVG placeholder de mototaxi para fotos
+        function createMototaxiPlaceholderSVG(plateText = 'MT') {
+            const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160">
+                <rect x="3" y="3" width="154" height="154" rx="26" fill="#FFFFFF" stroke="#DC2626" stroke-width="6"/>
+                <g transform="translate(42, 16) scale(1.18)">
+                    <path d="M16 20L10 14M48 20L54 14" stroke="#52525B" stroke-width="2" stroke-linecap="round"/>
+                    <circle cx="9" cy="13" r="3.2" fill="#27272A" stroke="#09090B" stroke-width="1.2"/>
+                    <circle cx="55" cy="13" r="3.2" fill="#27272A" stroke="#09090B" stroke-width="1.2"/>
+                    <rect x="11" y="44" width="6.5" height="12" rx="3" fill="#09090B"/>
+                    <rect x="46.5" y="44" width="6.5" height="12" rx="3" fill="#09090B"/>
+                    <path d="M16 12C16 7.5 22 6 32 6C42 6 48 7.5 48 12L49 16H15L16 12Z" fill="#27272A" stroke="#09090B" stroke-width="1.2"/>
+                    <path d="M15 15H49L51 38C51 44 48 48 43 48H21C16 48 13 44 13 38L15 15Z" fill="#DC2626" stroke="#09090B" stroke-width="1.4"/>
+                    <rect x="18" y="13" width="28" height="16" rx="4" fill="#CBD5E1" stroke="#18181B" stroke-width="1.8"/>
+                    <path d="M32 28L41 16.5" stroke="#09090B" stroke-width="1.6" stroke-linecap="round"/>
+                    <rect x="17" y="31" width="7" height="3.2" rx="1.2" fill="#F59E0B"/>
+                    <rect x="40" y="31" width="7" height="3.2" rx="1.2" fill="#F59E0B"/>
+                    <path d="M16 36.5H48L47 41.5L39 43.5L36 47H28L25 43.5L17 41.5L16 36.5Z" fill="#18181B"/>
+                    <circle cx="23" cy="39.5" r="3.4" fill="#E4E4E7"/>
+                    <circle cx="41" cy="39.5" r="3.4" fill="#E4E4E7"/>
+                    <path d="M26.5 49C26.5 46 28.8 44.5 32 44.5C35.2 44.5 37.5 46 37.5 49H26.5Z" fill="#EF4444" stroke="#09090B" stroke-width="1.2"/>
+                    <rect x="28.5" y="48.5" width="7" height="11" rx="3.2" fill="#09090B"/>
+                </g>
+                <text x="50%" y="86%" text-anchor="middle" font-family="Inter, sans-serif" font-weight="800" font-size="19" fill="#09090B">${plateText}</text>
+            </svg>`;
+            return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+        }
+
+        const DEMO_TAXIS = [
+            {
+                id: 'tx-101',
+                plate: 'MT-101',
+                driverId: '0601-1990-01234',
+                whatsapp: '50499001122',
+                pin: '1234',
+                available: true,
+                photo: createMototaxiPlaceholderSVG('MT-101'),
+                reviews: [
+                    { author: 'María López', rating: 5, comment: 'Llegó súper rápido al Parque Central.', date: '24/12/2026' },
+                    { author: 'Pedro Zavala', rating: 5, comment: 'Muy amable y unidad limpia.', date: '22/12/2026' }
+                ]
+            },
+            {
+                id: 'tx-204',
+                plate: 'MT-204',
+                driverId: '0601-1988-05678',
+                whatsapp: '50499003344',
+                pin: '1234',
+                available: true,
+                photo: createMototaxiPlaceholderSVG('MT-204'),
+                reviews: [
+                    { author: 'Ana Torres', rating: 4, comment: 'Buen viaje hacia el Mercado Municipal.', date: '23/12/2026' }
+                ]
+            },
+            {
+                id: 'tx-308',
+                plate: 'MT-308',
+                driverId: '0601-1995-09012',
+                whatsapp: '50499005566',
+                pin: '1234',
+                available: false,
+                photo: createMototaxiPlaceholderSVG('MT-308'),
+                reviews: [
+                    { author: 'Luis Gómez', rating: 5, comment: 'Excelente servicio, recomendado.', date: '20/12/2026' }
+                ]
+            }
+        ];
+
+        let taxis = [];
+        let clientProfile = null;
+        let ownerId = null;
+        let activeRide = null;
+        let currentFilter = 'all';
+        let selectedRating = 5;
+        let uploadedPhoto = '';
+        let expandedReviews = {};
+        let toastTimer;
+
+        window.onload = function() {
+            loadData();
+            resetRegPhoto();
+            renderClientProfile();
+            renderActiveRideBanner();
+            renderMototaxis();
+            renderDriverView();
+            lucide.createIcons();
+        };
+
+        function loadData() {
+            try {
+                const stored = localStorage.getItem(KEYS.TAXIS);
+                taxis = stored ? JSON.parse(stored) : DEMO_TAXIS;
+                if (!stored) saveTaxis();
+                clientProfile = JSON.parse(localStorage.getItem(KEYS.CLIENT) || 'null');
+                ownerId = localStorage.getItem(KEYS.OWNER_SESSION) || null;
+                activeRide = JSON.parse(localStorage.getItem(KEYS.ACTIVE_RIDE) || 'null');
+            } catch (e) {
+                taxis = DEMO_TAXIS;
+            }
+        }
+
+        function saveTaxis() {
+            localStorage.setItem(KEYS.TAXIS, JSON.stringify(taxis));
+        }
+
+        function switchMode(mode) {
+            const vc = document.getElementById('view-client');
+            const vd = document.getElementById('view-driver');
+            const tc = document.getElementById('tab-client');
+            const td = document.getElementById('tab-driver');
+
+            if (mode === 'client') {
+                vc.classList.remove('hidden');
+                vd.classList.add('hidden');
+                tc.className = 'flex-1 py-2.5 text-xs font-extrabold rounded-lg transition-all duration-200 flex items-center justify-center gap-1.5 bg-[#DC2626] text-white shadow';
+                td.className = 'flex-1 py-2.5 text-xs font-extrabold rounded-lg transition-all duration-200 flex items-center justify-center gap-1.5 text-zinc-400 hover:text-white';
+                renderMototaxis();
+            } else {
+                vc.classList.add('hidden');
+                vd.classList.remove('hidden');
+                td.className = 'flex-1 py-2.5 text-xs font-extrabold rounded-lg transition-all duration-200 flex items-center justify-center gap-1.5 bg-[#DC2626] text-white shadow';
+                tc.className = 'flex-1 py-2.5 text-xs font-extrabold rounded-lg transition-all duration-200 flex items-center justify-center gap-1.5 text-zinc-400 hover:text-white';
+                renderDriverView();
+            }
+            lucide.createIcons();
+        }
+
+        // Helpers de rating
+        function getAvgRating(reviews) {
+            if (!reviews || reviews.length === 0) return 'Nuevo';
+            const sum = reviews.reduce((a, r) => a + r.rating, 0);
+            return (sum / reviews.length).toFixed(1);
+        }
+
+        function starsHTML(val) {
+            const n = val === 'Nuevo' ? 0 : Math.round(parseFloat(val));
+            let s = '';
+            for (let i = 1; i <= 5; i++) {
+                const cls = i <= n ? 'text-[#EF4444] fill-[#EF4444]' : 'text-zinc-600';
+                s += `<i data-lucide="star" class="w-3.5 h-3.5 ${cls}"></i>`;
+            }
+            return s;
+        }
+
+        // Perfil simple cliente
+        function openClientProfileModal() {
+            document.getElementById('input-client-name').value = clientProfile?.name || '';
+            document.getElementById('input-client-phone').value = clientProfile?.phone || '';
+            document.getElementById('modal-client-profile').classList.remove('hidden');
+            lucide.createIcons();
+        }
+        function closeClientProfileModal() {
+            document.getElementById('modal-client-profile').classList.add('hidden');
+        }
+        function saveClientProfile(e) {
+            e.preventDefault();
+            const name = document.getElementById('input-client-name').value.trim();
+            const phone = document.getElementById('input-client-phone').value.trim();
+            if (!name || !phone) return;
+            clientProfile = { name, phone };
+            localStorage.setItem(KEYS.CLIENT, JSON.stringify(clientProfile));
+            renderClientProfile();
+            closeClientProfileModal();
+            showToast('Perfil guardado correctamente.', 'success');
+        }
+        function renderClientProfile() {
+            document.getElementById('profile-bar-name').textContent = clientProfile ? clientProfile.name : 'Invitado';
+            document.getElementById('profile-bar-phone').textContent = clientProfile ? clientProfile.phone : 'Agrega tu nombre y teléfono';
+        }
+
+        // Destino & GPS
+        function setDestination(dest) {
+            document.getElementById('trip-destination').value = dest;
+            showToast(`Destino: ${dest}`, 'info');
+        }
+
+        function captureGPS() {
+            const input = document.getElementById('trip-location');
+            const status = document.getElementById('gps-status');
+            if (!navigator.geolocation) {
+                status.textContent = 'GPS no disponible. Escribe tu dirección manualmente.';
+                showToast('Tu navegador no soporta GPS.', 'error');
+                return;
+            }
+            status.textContent = 'Obteniendo ubicación GPS...';
+            navigator.geolocation.getCurrentPosition(
+                (pos) => {
+                    const lat = pos.coords.latitude.toFixed(6);
+                    const lng = pos.coords.longitude.toFixed(6);
+                    input.value = `https://www.google.com/maps?q=${lat},${lng}`;
+                    status.textContent = 'Ubicación GPS lista con enlace de Google Maps.';
+                    status.className = 'text-[11px] text-[#16A34A] font-semibold mt-1.5';
+                    showToast('Ubicación capturada.', 'success');
+                },
+                () => {
+                    status.textContent = 'Permiso GPS denegado. Escribe tu dirección manualmente.';
+                    status.className = 'text-[11px] text-[#EF4444] mt-1.5';
+                    showToast('No se pudo obtener el GPS.', 'error');
+                },
+                { enableHighAccuracy: true, timeout: 8000 }
+            );
+        }
+
+        // Filtros y Directorio
+        function setFilter(f) {
+            currentFilter = f;
+            const bAll = document.getElementById('filter-all');
+            const bAv = document.getElementById('filter-avail');
+            if (f === 'all') {
+                bAll.className = 'px-2.5 py-1 text-[11px] font-bold rounded-md bg-[#27272A] text-white transition';
+                bAv.className = 'px-2.5 py-1 text-[11px] font-bold rounded-md text-zinc-400 hover:text-white transition';
+            } else {
+                bAv.className = 'px-2.5 py-1 text-[11px] font-bold rounded-md bg-[#16A34A] text-white transition';
+                bAll.className = 'px-2.5 py-1 text-[11px] font-bold rounded-md text-zinc-400 hover:text-white transition';
+            }
+            renderMototaxis();
+        }
+
+        function toggleReviews(id) {
+            expandedReviews[id] = !expandedReviews[id];
+            renderMototaxis();
+        }
+
+        function renderMototaxis() {
+            const container = document.getElementById('mototaxis-list');
+            const filtered = currentFilter === 'available' ? taxis.filter(t => t.available) : taxis;
+            const sorted = [...filtered].sort((a, b) => Number(b.available) - Number(a.available));
+
+            if (sorted.length === 0) {
+                container.innerHTML = `<div class="bg-[#18181B] border border-zinc-800 rounded-2xl p-6 text-center text-xs text-zinc-400">No hay mototaxis disponibles en este momento.</div>`;
+                return;
+            }
+
+            container.innerHTML = sorted.map(t => {
+                const avg = getAvgRating(t.reviews);
+                const count = t.reviews ? t.reviews.length : 0;
+                const isExpanded = !!expandedReviews[t.id];
+
+                const badge = t.available
+                    ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-[#16A34A]/15 text-[#16A34A] border border-[#16A34A]/40 shrink-0"><span class="w-2 h-2 rounded-full bg-[#16A34A] animate-pulse-green"></span>Disponible</span>`
+                    : `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#27272A] text-zinc-400 border border-zinc-700 shrink-0"><span class="w-2 h-2 rounded-full bg-zinc-500"></span>No disponible</span>`;
+
+                return `
+                <article class="bg-[#18181B] rounded-2xl p-4 border border-zinc-800 space-y-3 ${t.available ? '' : 'opacity-75'}">
+                    <div class="flex gap-3.5 items-center">
+                        <img src="${t.photo}" alt="${t.plate}" class="w-16 h-16 rounded-2xl object-cover bg-[#27272A] border border-zinc-700 shrink-0">
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="font-mono font-extrabold text-white text-base">${t.plate}</span>
+                                ${badge}
+                            </div>
+                            <p class="text-[11px] text-zinc-400 mt-0.5 truncate">ID: ${t.driverId}</p>
+                            <div class="flex items-center gap-1.5 mt-1.5">
+                                <div class="flex items-center gap-0.5">${starsHTML(avg)}</div>
+                                <span class="text-xs font-bold text-white">${avg}</span>
+                                <button type="button" onclick="toggleReviews('${t.id}')" class="text-[11px] text-[#EF4444] hover:underline font-semibold ml-1">
+                                    ${count} reseña${count === 1 ? '' : 's'} ${isExpanded ? '▲' : '▼'}
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    ${isExpanded ? `
+                    <div class="bg-[#09090B] rounded-xl p-3 border border-zinc-800 space-y-2">
+                        ${count === 0 ? `<p class="text-[11px] text-zinc-500 text-center">Sin reseñas todavía.</p>` :
+                            t.reviews.slice(0, 3).map(r => `
+                            <div class="text-[11px] border-b border-zinc-800/80 last:border-0 pb-2 last:pb-0">
+                                <div class="flex justify-between text-zinc-300 font-bold">
+                                    <span>${r.author}</span>
+                                    <span class="text-zinc-500 font-normal">${r.date}</span>
+                                </div>
+                                <div class="flex gap-0.5 my-0.5">${starsHTML(r.rating)}</div>
+                                <p class="text-zinc-400">${r.comment}</p>
+                            </div>`).join('')}
+                    </div>` : ''}
+
+                    <button type="button" ${t.available ? `onclick="requestRide('${t.id}')"` : 'disabled'}
+                        class="w-full py-2.5 rounded-xl text-xs font-extrabold flex items-center justify-center gap-2 transition ${
+                            t.available
+                                ? 'bg-[#DC2626] hover:bg-[#EF4444] text-white active:scale-[0.98]'
+                                : 'bg-[#27272A] text-zinc-500 cursor-not-allowed border border-zinc-800'
+                        }">
+                        <i data-lucide="message-circle" class="w-4 h-4"></i>
+                        ${t.available ? 'Pedir por WhatsApp' : 'No disponible'}
+                    </button>
+                </article>`;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        // Solicitar carrera por WhatsApp
+        function requestRide(taxiId) {
+            const taxi = taxis.find(t => t.id === taxiId);
+            if (!taxi || !taxi.available) return;
+
+            if (!clientProfile || !clientProfile.name || !clientProfile.phone) {
+                showToast('Primero agrega tu nombre y teléfono.', 'error');
+                openClientProfileModal();
+                return;
+            }
+
+            const dest = document.getElementById('trip-destination').value.trim();
+            const loc = document.getElementById('trip-location').value.trim();
+
+            if (!dest) {
+                showToast('Indica tu destino.', 'error');
+                document.getElementById('trip-destination').focus();
+                return;
+            }
+            if (!loc) {
+                showToast('Captura tu GPS o escribe tu ubicación.', 'error');
+                document.getElementById('trip-location').focus();
+                return;
+            }
+
+            const msg = `Hola *Mtaxi ${taxi.plate}*, solicito un viaje:\n\n` +
+                `👤 *Cliente:* ${clientProfile.name}\n` +
+                `📞 *Teléfono:* ${clientProfile.phone}\n` +
+                `🏁 *Destino:* ${dest}\n` +
+                `📍 *Ubicación:* ${loc}`;
+
+            const waPhone = taxi.whatsapp.replace(/\D/g, '');
+            const waUrl = `https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`;
+
+            activeRide = {
+                taxiId: taxi.id,
+                plate: taxi.plate,
+                driverId: taxi.driverId,
+                photo: taxi.photo,
+                destination: dest,
+                location: loc,
+                waUrl
+            };
+            localStorage.setItem(KEYS.ACTIVE_RIDE, JSON.stringify(activeRide));
+            renderActiveRideBanner();
+            window.open(waUrl, '_blank', 'noopener');
+            showToast(`Abriendo WhatsApp de ${taxi.plate}...`, 'success');
+        }
+
+        function renderActiveRideBanner() {
+            const banner = document.getElementById('active-ride-banner');
+            if (!activeRide) {
+                banner.classList.add('hidden');
+                return;
+            }
+            banner.classList.remove('hidden');
+            document.getElementById('banner-plate').textContent = activeRide.plate;
+            document.getElementById('banner-photo').src = activeRide.photo;
+            document.getElementById('banner-id').textContent = `ID: ${activeRide.driverId}`;
+            document.getElementById('banner-dest').textContent = activeRide.destination;
+            document.getElementById('banner-wa-link').href = activeRide.waUrl;
+            lucide.createIcons();
+        }
+
+        // Modal reseña & finalizar carrera
+        function openReviewModal() {
+            if (!activeRide) return;
+            document.getElementById('review-plate').textContent = activeRide.plate;
+            document.getElementById('review-comment').value = '';
+            setRating(5);
+            document.getElementById('modal-review').classList.remove('hidden');
+            lucide.createIcons();
+        }
+        function closeReviewModal() {
+            document.getElementById('modal-review').classList.add('hidden');
+        }
+        function setRating(val) {
+            selectedRating = val;
+            const labels = ['', 'Muy malo', 'Regular', 'Bueno', 'Muy bueno', '¡Excelente servicio!'];
+            document.getElementById('rating-text').textContent = labels[val];
+            const icons = document.querySelectorAll('#star-picker i');
+            icons.forEach((icon, i) => {
+                if (i < val) {
+                    icon.className = 'w-9 h-9 text-[#EF4444] fill-[#EF4444]';
+                } else {
+                    icon.className = 'w-9 h-9 text-zinc-600';
+                }
+            });
+        }
+        function submitReview(e) {
+            e.preventDefault();
+            if (!activeRide) return;
+            const comment = document.getElementById('review-comment').value.trim() || 'Buen servicio.';
+            const taxi = taxis.find(t => t.id === activeRide.taxiId);
+            if (taxi) {
+                if (!taxi.reviews) taxi.reviews = [];
+                taxi.reviews.unshift({
+                    author: clientProfile?.name || 'Cliente',
+                    rating: selectedRating,
+                    comment,
+                    date: new Date().toLocaleDateString('es-HN')
+                });
+                saveTaxis();
+            }
+            activeRide = null;
+            localStorage.removeItem(KEYS.ACTIVE_RIDE);
+            closeReviewModal();
+            renderActiveRideBanner();
+            renderMototaxis();
+            showToast('¡Gracias por tu calificación!', 'success');
+        }
+
+        // ========================================== -->
+        // MODO 2: CONDUCTOR / DUEÑO                  -->
+        // ========================================== -->
+        function switchDriverTab(tab) {
+            const bl = document.getElementById('subtab-login');
+            const br = document.getElementById('subtab-register');
+            const cl = document.getElementById('driver-login-card');
+            const cr = document.getElementById('driver-register-card');
+            if (tab === 'login') {
+                bl.className = 'flex-1 py-2 text-xs font-extrabold rounded-lg bg-[#27272A] text-white transition';
+                br.className = 'flex-1 py-2 text-xs font-extrabold rounded-lg text-zinc-400 hover:text-white transition';
+                cl.classList.remove('hidden');
+                cr.classList.add('hidden');
+            } else {
+                br.className = 'flex-1 py-2 text-xs font-extrabold rounded-lg bg-[#27272A] text-white transition';
+                bl.className = 'flex-1 py-2 text-xs font-extrabold rounded-lg text-zinc-400 hover:text-white transition';
+                cr.classList.remove('hidden');
+                cl.classList.add('hidden');
+            }
+            lucide.createIcons();
+        }
+
+        function resetRegPhoto() {
+            uploadedPhoto = '';
+            const el = document.getElementById('reg-photo-preview');
+            if (el) el.src = createMototaxiPlaceholderSVG('FOTO');
+        }
+
+        function handlePhotoUpload(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            if (file.size > 1.5 * 1024 * 1024) {
+                showToast('La foto no debe superar 1.5 MB.', 'error');
+                e.target.value = '';
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = ev => {
+                uploadedPhoto = ev.target.result;
+                document.getElementById('reg-photo-preview').src = uploadedPhoto;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function handleDriverLogin(e) {
+            e.preventDefault();
+            const idInput = document.getElementById('login-id').value.trim().toUpperCase();
+            const pin = document.getElementById('login-pin').value.trim();
+
+            const found = taxis.find(t =>
+                (t.plate.toUpperCase() === idInput || t.driverId.toUpperCase() === idInput) &&
+                String(t.pin) === pin
+            );
+
+            if (!found) {
+                showToast('Placa/ID o PIN incorrectos.', 'error');
+                return;
+            }
+
+            ownerId = found.id;
+            localStorage.setItem(KEYS.OWNER_SESSION, ownerId);
+            e.target.reset();
+            renderDriverView();
+            showToast(`Sesión iniciada: ${found.plate}`, 'success');
+        }
+
+        function handleDriverRegister(e) {
+            e.preventDefault();
+            const plate = document.getElementById('reg-plate').value.trim().toUpperCase();
+            const pin = document.getElementById('reg-pin').value.trim();
+            const driverId = document.getElementById('reg-id').value.trim();
+            const whatsapp = document.getElementById('reg-wa').value.trim();
+
+            if (taxis.some(t => t.plate.toUpperCase() === plate)) {
+                showToast(`La placa ${plate} ya existe.`, 'error');
+                return;
+            }
+
+            const newTaxi = {
+                id: 'tx-' + Date.now(),
+                plate,
+                driverId,
+                whatsapp,
+                pin,
+                available: true,
+                photo: uploadedPhoto || createMototaxiPlaceholderSVG(plate),
+                reviews: []
+            };
+
+            taxis.unshift(newTaxi);
+            saveTaxis();
+            ownerId = newTaxi.id;
+            localStorage.setItem(KEYS.OWNER_SESSION, ownerId);
+            e.target.reset();
+            document.getElementById('reg-wa').value = '504';
+            resetRegPhoto();
+            renderDriverView();
+            renderMototaxis();
+            showToast(`Mototaxi ${plate} registrado.`, 'success');
+        }
+
+        function handleDriverLogout() {
+            ownerId = null;
+            localStorage.removeItem(KEYS.OWNER_SESSION);
+            renderDriverView();
+            showToast('Sesión de dueño cerrada.', 'info');
+        }
+
+        function toggleOwnerAvailability(taxiId) {
+            if (!ownerId || ownerId !== taxiId) {
+                showToast('No autorizado.', 'error');
+                return;
+            }
+            const taxi = taxis.find(t => t.id === taxiId);
+            if (!taxi) return;
+            taxi.available = !taxi.available;
+            saveTaxis();
+            renderDriverView();
+            renderMototaxis();
+            showToast(`${taxi.plate}: ${taxi.available ? 'DISPONIBLE' : 'No disponible'}`, taxi.available ? 'success' : 'info');
+        }
+
+        function renderDriverView() {
+            const subtabs = document.getElementById('driver-subtabs');
+            const loginCard = document.getElementById('driver-login-card');
+            const regCard = document.getElementById('driver-register-card');
+            const dash = document.getElementById('driver-dashboard');
+            const ownerContainer = document.getElementById('owner-card-container');
+
+            const myTaxi = taxis.find(t => t.id === ownerId);
+            if (!myTaxi) {
+                subtabs.classList.remove('hidden');
+                dash.classList.add('hidden');
+                if (regCard.classList.contains('hidden')) loginCard.classList.remove('hidden');
+                lucide.createIcons();
+                return;
+            }
+
+            subtabs.classList.add('hidden');
+            loginCard.classList.add('hidden');
+            regCard.classList.add('hidden');
+            dash.classList.remove('hidden');
+
+            const avg = getAvgRating(myTaxi.reviews);
+            const count = myTaxi.reviews ? myTaxi.reviews.length : 0;
+
+            ownerContainer.innerHTML = `
+                <article class="bg-[#18181B] rounded-2xl p-4 border border-zinc-800 space-y-4">
+                    <div class="flex items-center gap-3.5">
+                        <img src="${myTaxi.photo}" alt="${myTaxi.plate}" class="w-16 h-16 rounded-2xl object-cover bg-[#27272A] border border-zinc-700 shrink-0">
+                        <div class="min-w-0 flex-1">
+                            <p class="font-mono font-extrabold text-white text-lg leading-tight">${myTaxi.plate}</p>
+                            <p class="text-xs text-zinc-400 truncate mt-0.5">ID: ${myTaxi.driverId}</p>
+                            <p class="text-xs text-zinc-400 mt-0.5">WA: +${myTaxi.whatsapp.replace(/\D/g, '')}</p>
+                            <div class="flex items-center gap-1.5 mt-1">
+                                <div class="flex gap-0.5">${starsHTML(avg)}</div>
+                                <span class="text-xs font-bold text-white">${avg}</span>
+                                <span class="text-[11px] text-zinc-500">(${count})</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Toggle grande de disponibilidad -->
+                    <div class="bg-[#09090B] border border-zinc-800 rounded-xl p-4 flex items-center justify-between gap-3">
+                        <div>
+                            <p class="text-sm font-extrabold ${myTaxi.available ? 'text-[#16A34A]' : 'text-zinc-400'}">
+                                ${myTaxi.available ? 'Disponible' : 'No disponible'}
+                            </p>
+                            <p class="text-[11px] text-zinc-500">Visible al instante para los clientes</p>
+                        </div>
+                        <button type="button" onclick="toggleOwnerAvailability('${myTaxi.id}')"
+                            class="relative inline-flex h-9 w-16 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ${myTaxi.available ? 'bg-[#16A34A]' : 'bg-[#27272A]'}">
+                            <span class="pointer-events-none inline-block h-8 w-8 transform rounded-full bg-white shadow transition duration-200 ${myTaxi.available ? 'translate-x-7' : 'translate-x-0'}"></span>
+                        </button>
+                    </div>
+                </article>
+
+                <section class="bg-[#18181B] rounded-2xl p-4 border border-zinc-800 space-y-3">
+                    <h3 class="text-xs font-extrabold text-white uppercase tracking-wider flex items-center gap-2">
+                        <i data-lucide="message-square" class="w-4 h-4 text-[#EF4444]"></i>
+                        Reseñas recibidas (${count})
+                    </h3>
+                    ${count === 0 ? `<p class="text-xs text-zinc-500 text-center py-3">Aún no tienes reseñas de clientes.</p>` :
+                        myTaxi.reviews.map(r => `
+                        <div class="bg-[#09090B] border border-zinc-800 rounded-xl p-3 text-xs space-y-1">
+                            <div class="flex justify-between font-bold text-zinc-200">
+                                <span>${r.author}</span>
+                                <span class="text-[10px] text-zinc-500 font-normal">${r.date}</span>
+                            </div>
+                            <div class="flex gap-0.5">${starsHTML(r.rating)}</div>
+                            <p class="text-zinc-400">${r.comment}</p>
+                        </div>`).join('')}
+                </section>`;
+
+            lucide.createIcons();
+        }
+
+        // Supabase Modal
+        function openSupabaseModal() {
+            const cfg = JSON.parse(localStorage.getItem(KEYS.SUPABASE) || 'null');
+            document.getElementById('sb-url').value = cfg?.url || '';
+            document.getElementById('sb-key').value = cfg?.key || '';
+            document.getElementById('modal-supabase').classList.remove('hidden');
+            lucide.createIcons();
+        }
+        function closeSupabaseModal() {
+            document.getElementById('modal-supabase').classList.add('hidden');
+        }
+        function saveSupabaseConfig(e) {
+            e.preventDefault();
+            const url = document.getElementById('sb-url').value.trim();
+            const key = document.getElementById('sb-key').value.trim();
+            localStorage.setItem(KEYS.SUPABASE, JSON.stringify({ url, key }));
+            closeSupabaseModal();
+            showToast('Configuración de Supabase guardada.', 'success');
+        }
+        function clearSupabaseConfig() {
+            localStorage.removeItem(KEYS.SUPABASE);
+            document.getElementById('sb-url').value = '';
+            document.getElementById('sb-key').value = '';
+            showToast('Credenciales eliminadas.', 'info');
+        }
+
+        // Toast
+        function showToast(msg, type = 'success') {
+            const t = document.getElementById('toast');
+            const m = document.getElementById('toast-message');
+            const i = document.getElementById('toast-icon');
+            m.textContent = msg;
+            if (type === 'success') {
+                i.setAttribute('data-lucide', 'check-circle');
+                i.className = 'w-4 h-4 text-[#16A34A] shrink-0';
+            } else if (type === 'error') {
+                i.setAttribute('data-lucide', 'alert-circle');
+                i.className = 'w-4 h-4 text-[#EF4444] shrink-0';
+            } else {
+                i.setAttribute('data-lucide', 'info');
+                i.className = 'w-4 h-4 text-zinc-300 shrink-0';
+            }
+            lucide.createIcons();
+            t.classList.remove('opacity-0', 'pointer-events-none');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => t.classList.add('opacity-0', 'pointer-events-none'), 2800);
+        }
+    </script>
+</body>
+</html>
