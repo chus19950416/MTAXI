@@ -496,7 +496,8 @@
                 supabaseClient = window.supabase.createClient(cfg.url, cfg.key);
                 const { data, error } = await supabaseClient.from('mototaxis').select('*').order('created_at', { ascending: true });
                 if (error) {
-                    updateSbIndicator(false, 'Estado: Tablas no detectadas en Supabase. Ejecuta el SQL para conectar.');
+                    console.error('Error Supabase:', error);
+                    updateSbIndicator(false, `Error Supabase (${error.code || 'SIN_CODIGO'}): ${error.message}`);
                     return;
                 }
                 const { data: revData } = await supabaseClient.from('resenas').select('*');
@@ -514,7 +515,8 @@
                 updateSbIndicator(true, 'Estado: Conectado y sincronizando con Supabase');
                 startSupabasePolling();
             } catch (e) {
-                updateSbIndicator(false);
+                console.error('Excepción Supabase:', e);
+                updateSbIndicator(false, `Error de conexión: ${e.message || e}`);
             }
         }
 
