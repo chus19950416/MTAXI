@@ -347,6 +347,44 @@
         </div>
     </div>
 
+    <!-- ==================== PANEL LATERAL LOGIN ==================== -->
+    <div id="modal-unified-login" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex justify-end">
+        <div class="w-full max-w-xs h-full bg-zinc-900 border-l border-zinc-700 p-5 flex flex-col justify-between shadow-2xl">
+            <div class="space-y-5">
+                <div class="flex items-center justify-between border-b border-zinc-800 pb-3">
+                    <h3 id="ulogin-title" class="text-base font-bold text-white">Iniciar sesión</h3>
+                    <button type="button" onclick="closeUnifiedLoginModal()" class="text-zinc-400 hover:text-white text-xl leading-none">&times;</button>
+                </div>
+
+                <!-- Login único (usuario y contraseña) -->
+                <form id="ulogin-form-single" onsubmit="handleSingleLogin(event)" class="space-y-3.5">
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase text-zinc-400 mb-1">Usuario *</label>
+                        <input id="ulogin-user" type="text" required placeholder="Ingresa tu usuario" class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-700 text-sm text-white focus:outline-none focus:border-red-500">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase text-zinc-400 mb-1">Contraseña *</label>
+                        <input id="ulogin-pass" type="password" required placeholder="Ingresa tu contraseña" class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-700 text-sm text-white focus:outline-none focus:border-red-500">
+                    </div>
+                    <button type="submit" class="w-full py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold text-sm transition">
+                        Entrar
+                    </button>
+                </form>
+            </div>
+
+            <div class="space-y-2.5 pt-4 border-t border-zinc-800">
+                <button id="drawer-install-btn" type="button" onclick="handleInstallApp()" class="w-full py-2.5 px-3.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-white font-semibold text-xs flex items-center justify-center gap-2 transition">
+                    <svg class="w-4 h-4 text-red-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V4"/>
+                    </svg>
+                    <span id="drawer-install-label">Instalar app</span>
+                </button>
+                <p id="drawer-install-hint" class="hidden text-[11px] text-zinc-400 leading-relaxed bg-zinc-950/80 border border-zinc-800 rounded-xl p-2.5"></p>
+                <p class="text-[11px] text-zinc-500">Mtaxi · Acceso seguro</p>
+            </div>
+        </div>
+    </div>
+
     <!-- ==================== MODAL RESEÑA ==================== -->
     <div id="modal-review" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="w-full max-w-sm rounded-2xl bg-zinc-900 border border-zinc-700 p-5 space-y-4 shadow-2xl">
@@ -495,6 +533,7 @@
         let editPhotoData = null;
         let editingTaxiId = null;
         let toastTimer = null;
+        let deferredInstallPrompt = null;
 
         const DEFAULT_ADMIN_USER = 'admin';
         const DEFAULT_ADMIN_PASS = 'admin123';
@@ -1005,6 +1044,74 @@
             document.getElementById('modal-unified-login').classList.add('hidden');
         }
 
+        function isStandaloneApp() {
+            return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+        }
+
+        function updateInstallDrawerUI() {
+            const btn = document.getElementById('drawer-install-btn');
+            const label = document.getElementById('drawer-install-label');
+            const hint = document.getElementById('drawer-install-hint');
+            if (!btn || !label || !hint) return;
+
+            if (isStandaloneApp()) {
+                label.textContent = 'App ya instalada';
+                btn.disabled = true;
+                btn.classList.add('opacity-60', 'cursor-default');
+                hint.classList.add('hidden');
+                return;
+            }
+
+            btn.disabled = false;
+            btn.classList.remove('opacity-60', 'cursor-default');
+            if (deferredInstallPrompt) {
+                label.textContent = 'Instalar app';
+            } else {
+                label.textContent = 'Agregar a inicio';
+            }
+        }
+
+        async function handleInstallApp() {
+            const hint = document.getElementById('drawer-install-hint');
+            if (isStandaloneApp()) {
+                showToast('Mtaxi ya está instalada');
+                return;
+            }
+
+            if (deferredInstallPrompt) {
+                try {
+                    deferredInstallPrompt.prompt();
+                    const choice = await deferredInstallPrompt.userChoice;
+                    if (choice?.outcome === 'accepted') {
+                        showToast('Instalando Mtaxi...');
+                    }
+                    deferredInstallPrompt = null;
+                    updateInstallDrawerUI();
+                    return;
+                } catch (err) {}
+            }
+
+            if (hint) {
+                const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+                hint.textContent = isIOS
+                    ? 'En Safari: toca Compartir (↑) y luego "Agregar a inicio".'
+                    : 'En el menú del navegador (⋮), elige "Instalar app" o "Agregar a la pantalla principal".';
+                hint.classList.remove('hidden');
+            }
+        }
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredInstallPrompt = e;
+            updateInstallDrawerUI();
+        });
+
+        window.addEventListener('appinstalled', () => {
+            deferredInstallPrompt = null;
+            updateInstallDrawerUI();
+            showToast('Acceso directo agregado');
+        });
+
         function setUnifiedLoginRole(role) {
             const userInput = document.getElementById('ulogin-user');
             const passInput = document.getElementById('ulogin-pass');
@@ -1372,6 +1479,7 @@
             loadLocalData();
             renderClientProfile();
             updateRoleBadges();
+            updateInstallDrawerUI();
             renderMototaxis();
             initSupabase();
         });
