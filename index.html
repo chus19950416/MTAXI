@@ -59,6 +59,35 @@
                 <span id="sb-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
                 <span id="sb-label" class="text-zinc-200">Supabase</span>
             </button>
+
+            <!-- Menú de tres puntos (Admin, Cliente, Taxi) -->
+            <div class="relative shrink-0">
+                <button id="menu-dots-btn" type="button" onclick="toggleMoreMenu(event)" aria-label="Más opciones" class="w-9 h-9 rounded-xl bg-zinc-900 border border-zinc-800 hover:border-zinc-600 flex items-center justify-center text-zinc-200 hover:text-white transition">
+                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                        <circle cx="12" cy="5" r="2"/>
+                        <circle cx="12" cy="12" r="2"/>
+                        <circle cx="12" cy="19" r="2"/>
+                    </svg>
+                </button>
+                <div id="more-menu-panel" class="hidden absolute right-0 mt-2 w-52 rounded-2xl bg-zinc-900 border border-zinc-700 shadow-2xl p-1.5 z-40 space-y-1">
+                    <button type="button" onclick="menuSelectRole('client')" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-left text-xs font-semibold text-zinc-200 hover:bg-zinc-800 transition">
+                        <span class="w-2 h-2 rounded-full bg-zinc-400"></span>
+                        <span>Acceso Cliente</span>
+                    </button>
+                    <button type="button" onclick="menuSelectRole('driver')" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-left text-xs font-semibold text-zinc-200 hover:bg-zinc-800 transition">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                        <span>Acceso Taxi (Dueño)</span>
+                    </button>
+                    <div class="my-1 border-t border-zinc-800"></div>
+                    <button type="button" onclick="menuOpenAdmin()" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-left text-xs font-bold text-red-400 hover:bg-red-500/10 transition">
+                        <span class="flex items-center gap-2.5">
+                            <span class="w-2 h-2 rounded-full bg-red-500"></span>
+                            <span>Acceso Admin</span>
+                        </span>
+                        <span id="admin-menu-badge" class="hidden px-1.5 py-0.5 rounded bg-red-600 text-[10px] text-white">ON</span>
+                    </button>
+                </div>
+            </div>
         </header>
 
         <!-- Selector de Rol -->
@@ -239,11 +268,40 @@
                 </section>
 
                 <section class="rounded-2xl bg-zinc-900 border border-zinc-800 p-4 space-y-2.5">
-                    <h3 class="text-sm font-bold text-white">Historial de carreras</h3>
-                    <div id="dash-history" class="space-y-2"></div>
-                </section>
-            </div>
+                <div class="flex items-center justify-between gap-2">
+                    <h3 class="text-sm font-bold text-white">Unidades registradas</h3>
+                    <button type="button" onclick="openAdminNewTaxiModal()" class="px-2.5 py-1 rounded-lg bg-red-600 hover:bg-red-500 text-white text-[11px] font-bold transition">+ Nueva unidad</button>
+                </div>
+                <div id="admin-taxis-list" class="space-y-2"></div>
+            </section>
+
+            <section class="rounded-2xl bg-zinc-900 border border-zinc-800 p-4 space-y-2.5">
+                <h3 class="text-sm font-bold text-white">Perfil de cliente</h3>
+                <form onsubmit="adminSaveClientProfile(event)" class="grid grid-cols-1 gap-2">
+                    <input id="admin-client-name" type="text" required placeholder="Nombre del cliente" class="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-700 text-xs text-white focus:outline-none focus:border-red-500">
+                    <div class="flex gap-2">
+                        <input id="admin-client-phone" type="tel" required placeholder="Teléfono" class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-700 text-xs text-white focus:outline-none focus:border-red-500">
+                        <button type="submit" class="px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-white shrink-0 transition">Guardar</button>
+                    </div>
+                </form>
+            </section>
+
+            <section class="rounded-2xl bg-zinc-900 border border-zinc-800 p-4 space-y-2.5">
+                <h3 class="text-sm font-bold text-white">Carreras recientes</h3>
+                <div id="admin-rides-list" class="space-y-2"></div>
+            </section>
+
+            <section class="rounded-2xl bg-zinc-900 border border-zinc-800 p-4 space-y-2.5">
+                <h3 class="text-sm font-bold text-white">Reseñas</h3>
+                <div id="admin-reviews-list" class="space-y-2"></div>
+            </section>
         </main>
+
+        <!-- Pie de página -->
+        <footer class="px-4 py-4 border-t border-zinc-800/80 text-center text-[11px] text-zinc-500 space-y-0.5">
+            <p>&copy; <span id="footer-year">2026</span> Mtaxi. Todos los derechos reservados.</p>
+            <p>Desarrollado para <span class="text-zinc-300 font-semibold">Alejandro Quiroz</span>.</p>
+        </footer>
     </div>
 
     <!-- ==================== MODAL PERFIL CLIENTE ==================== -->
@@ -253,19 +311,19 @@
                 <h3 class="text-base font-bold text-white">Tu perfil</h3>
                 <button onclick="closeClientProfileModal()" class="text-zinc-400 hover:text-white text-xl leading-none">&times;</button>
             </div>
-            <form onsubmit="saveClientProfile(event)" class="space-y-3">
-                <div>
-                    <label class="block text-[11px] font-bold uppercase text-zinc-400 mb-1">Nombre *</label>
-                    <input id="cp-name" type="text" required placeholder="Tu nombre" class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-700 text-sm text-white focus:outline-none focus:border-red-500">
-                </div>
-                <div>
-                    <label class="block text-[11px] font-bold uppercase text-zinc-400 mb-1">Teléfono *</label>
-                    <input id="cp-phone" type="tel" required placeholder="Ej: 99887766" class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-700 text-sm text-white focus:outline-none focus:border-red-500">
-                </div>
-                <button type="submit" class="w-full py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold text-sm transition">
-                    Guardar perfil
-                </button>
-            </form>
+                    <div>
+                        <label class="block text-[11px] font-bold uppercase text-zinc-400 mb-1">PIN secreto *</label>
+                        <input id="edit-pin" type="text" required class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-700 text-sm text-white focus:outline-none focus:border-red-500">
+                    </div>
+                    <label id="edit-avail-row" class="hidden items-center justify-between p-3 rounded-xl bg-zinc-950 border border-zinc-800 text-xs font-semibold text-zinc-200 cursor-pointer">
+                        <span>Unidad disponible</span>
+                        <input id="edit-disponible" type="checkbox" class="w-4 h-4 accent-red-600">
+                    </label>
+                    <button type="submit" class="w-full py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold text-sm transition">
+                        Guardar cambios
+                    </button>
+                </form>
+            </div>
         </div>
     </div>
 
@@ -330,25 +388,25 @@
                         <label class="block text-[11px] font-bold uppercase text-zinc-400 mb-1">Cambiar foto</label>
                         <input id="edit-photo" type="file" accept="image/*" onchange="previewEditPhoto(event)" class="block w-full text-xs text-zinc-400 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-red-600 file:text-white hover:file:bg-red-500">
                     </div>
+    <!-- ==================== MODAL LOGIN ADMIN ==================== -->
+    <div id="modal-admin-login" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="w-full max-w-sm rounded-2xl bg-zinc-900 border border-zinc-700 p-5 space-y-4 shadow-2xl">
+            <div class="flex items-center justify-between">
+                <h3 class="text-base font-bold text-white">Acceso Administrador</h3>
+                <button onclick="closeAdminLoginModal()" class="text-zinc-400 hover:text-white text-xl leading-none">&times;</button>
+            </div>
+            <form onsubmit="handleAdminLogin(event)" class="space-y-3">
+                <div>
+                    <label class="block text-[11px] font-bold uppercase text-zinc-400 mb-1">Usuario Admin *</label>
+                    <input id="admin-user-input" type="text" required placeholder="admin" class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-700 text-sm text-white focus:outline-none focus:border-red-500">
                 </div>
                 <div>
-                    <label class="block text-[11px] font-bold uppercase text-zinc-400 mb-1">Placa *</label>
-                    <input id="edit-plate" type="text" required class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-700 text-sm text-white uppercase focus:outline-none focus:border-red-500">
+                    <label class="block text-[11px] font-bold uppercase text-zinc-400 mb-1">Contraseña / PIN *</label>
+                    <input id="admin-pass-input" type="password" required placeholder="••••••••" class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-700 text-sm text-white focus:outline-none focus:border-red-500">
                 </div>
-                <div>
-                    <label class="block text-[11px] font-bold uppercase text-zinc-400 mb-1">ID / Identidad del conductor *</label>
-                    <input id="edit-id" type="text" required class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-700 text-sm text-white focus:outline-none focus:border-red-500">
-                </div>
-                <div>
-                    <label class="block text-[11px] font-bold uppercase text-zinc-400 mb-1">Número WhatsApp (con código país) *</label>
-                    <input id="edit-phone" type="tel" required class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-700 text-sm text-white focus:outline-none focus:border-red-500">
-                </div>
-                <div>
-                    <label class="block text-[11px] font-bold uppercase text-zinc-400 mb-1">PIN secreto (4 dígitos) *</label>
-                    <input id="edit-pin" type="password" inputmode="numeric" minlength="4" required class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-700 text-sm text-white focus:outline-none focus:border-red-500">
-                </div>
+                <p class="text-[11px] text-zinc-500">Credenciales por defecto: <b>admin</b> / <b>admin123</b></p>
                 <button type="submit" class="w-full py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold text-sm transition">
-                    Guardar cambios
+                    Entrar como Admin
                 </button>
             </form>
         </div>
@@ -382,14 +440,15 @@
         let clientProfile = { nombre: 'Invitado', telefono: '' };
         let onlyAvailable = false;
         let loggedDriverId = null;
+        let adminSession = null;
         let currentRating = 5;
         let regPhotoData = null;
         let editPhotoData = null;
+        let editingTaxiId = null;
         let toastTimer = null;
 
-        // ==================== UTILIDADES ====================
-        function createMototaxiPlaceholderSVG(cls = 'w-10 h-10') {
-            return `<svg viewBox="0 0 64 64" class="${cls}" fill="none" xmlns="http://www.w3.org/2000/svg">
+        const DEFAULT_ADMIN_USER = 'admin';
+        const DEFAULT_ADMIN_PASS = 'admin123';
                 <circle cx="11" cy="24" r="3" fill="#18181B"/>
                 <path d="M14 25L18 27" stroke="#18181B" stroke-width="2.5" stroke-linecap="round"/>
                 <circle cx="53" cy="24" r="3" fill="#18181B"/>
@@ -535,394 +594,236 @@
         }
 
         // ==================== NAVEGACIÓN ====================
-        function switchRole(role) {
-            const isClient = role === 'client';
-            document.getElementById('view-client').classList.toggle('hidden', !isClient);
-            document.getElementById('view-driver').classList.toggle('hidden', isClient);
-            document.getElementById('tab-client').className = isClient
-                ? 'flex items-center justify-center gap-2 py-2.5 rounded-xl bg-red-600 text-white text-xs sm:text-sm font-bold transition shadow'
-                : 'flex items-center justify-center gap-2 py-2.5 rounded-xl text-zinc-300 hover:text-white text-xs sm:text-sm font-bold transition';
-            document.getElementById('tab-driver').className = !isClient
-                ? 'flex items-center justify-center gap-2 py-2.5 rounded-xl bg-red-600 text-white text-xs sm:text-sm font-bold transition shadow'
-                : 'flex items-center justify-center gap-2 py-2.5 rounded-xl text-zinc-300 hover:text-white text-xs sm:text-sm font-bold transition';
-            if (!isClient) renderDriverView();
+        function toggleMoreMenu(e) {
+            if (e) e.stopPropagation();
+            document.getElementById('more-menu-panel').classList.toggle('hidden');
         }
 
-        function setFilter(onlyAvail) {
-            onlyAvailable = onlyAvail;
-            document.getElementById('filter-all').className = !onlyAvail
-                ? 'px-2.5 py-1 rounded-lg bg-zinc-800 text-white text-xs font-semibold transition'
-                : 'px-2.5 py-1 rounded-lg text-zinc-400 hover:text-white text-xs font-semibold transition';
-            document.getElementById('filter-avail').className = onlyAvail
-                ? 'px-2.5 py-1 rounded-lg bg-red-600 text-white text-xs font-semibold transition'
-                : 'px-2.5 py-1 rounded-lg text-zinc-400 hover:text-white text-xs font-semibold transition';
-            renderMototaxis();
+        function closeMoreMenu() {
+            const panel = document.getElementById('more-menu-panel');
+            if (panel) panel.classList.add('hidden');
         }
 
-        // ==================== CLIENTE ====================
-        function renderClientProfile() {
-            document.getElementById('client-display-name').textContent = clientProfile.nombre || 'Invitado';
-            document.getElementById('client-display-phone').textContent = clientProfile.telefono || 'Agrega tu nombre y teléfono';
+        function menuSelectRole(role) {
+            closeMoreMenu();
+            switchRole(role);
         }
 
-        function openClientProfileModal() {
-            document.getElementById('cp-name').value = clientProfile.nombre === 'Invitado' ? '' : (clientProfile.nombre || '');
-            document.getElementById('cp-phone').value = clientProfile.telefono || '';
-            document.getElementById('modal-client-profile').classList.remove('hidden');
+        function menuOpenAdmin() {
+            closeMoreMenu();
+            if (adminSession) {
+                switchRole('admin');
+            } else {
+                openAdminLoginModal();
+            }
         }
 
-        function closeClientProfileModal() {
-            document.getElementById('modal-client-profile').classList.add('hidden');
+        function openAdminLoginModal() {
+            document.getElementById('admin-user-input').value = adminSession?.user || DEFAULT_ADMIN_USER;
+            document.getElementById('admin-pass-input').value = '';
+            document.getElementById('modal-admin-login').classList.remove('hidden');
         }
 
-        async function saveClientProfile(e) {
+        function closeAdminLoginModal() {
+            document.getElementById('modal-admin-login').classList.add('hidden');
+        }
+
+        function handleAdminLogin(e) {
             e.preventDefault();
-            const nombre = document.getElementById('cp-name').value.trim();
-            const telefono = document.getElementById('cp-phone').value.trim();
-            clientProfile = { nombre, telefono };
+            const user = document.getElementById('admin-user-input').value.trim().toLowerCase();
+            const pass = document.getElementById('admin-pass-input').value.trim();
+            if (user !== DEFAULT_ADMIN_USER || pass !== DEFAULT_ADMIN_PASS) {
+                showToast('Credenciales de Admin inválidas');
+                return;
+            }
+            adminSession = { user, loggedAt: new Date().toISOString() };
+            sessionStorage.setItem('mtaxi_admin_session', JSON.stringify(adminSession));
+            updateAdminBadge();
+            closeAdminLoginModal();
+            switchRole('admin');
+            showToast('Sesión Admin iniciada');
+        }
+
+        function logoutAdmin() {
+            adminSession = null;
+            sessionStorage.removeItem('mtaxi_admin_session');
+            updateAdminBadge();
+            switchRole('client');
+            showToast('Sesión Admin cerrada');
+        }
+
+        function updateAdminBadge() {
+            const badge = document.getElementById('admin-menu-badge');
+            if (badge) badge.classList.toggle('hidden', !adminSession);
+        }
+
+        function renderAdminView() {
+            if (!adminSession) {
+                switchRole('client');
+                return;
+            }
+            document.getElementById('admin-user-label').textContent = `Admin: ${adminSession.user}`;
+            document.getElementById('admin-stat-taxis').textContent = String(mototaxis.length);
+            document.getElementById('admin-stat-rides').textContent = String(carreras.length);
+            document.getElementById('admin-stat-reviews').textContent = String(resenas.length);
+
+            document.getElementById('admin-client-name').value = clientProfile.nombre || '';
+            document.getElementById('admin-client-phone').value = clientProfile.telefono || '';
+
+            const listEl = document.getElementById('admin-taxis-list');
+            listEl.innerHTML = mototaxis.length
+                ? mototaxis.map(t => `
+                    <div class="p-3 rounded-xl bg-zinc-950 border border-zinc-800 space-y-2 text-xs">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="min-w-0">
+                                <p class="font-bold text-white truncate">${t.placa} <span class="text-zinc-500 font-normal">· ${t.id_conductor}</span></p>
+                                <p class="text-[11px] text-zinc-400 truncate">WA: ${t.telefono_whatsapp} · PIN: ${t.pin}</p>
+                            </div>
+                            <button type="button" onclick="adminToggleTaxiAvailability('${t.id}')" class="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 cursor-pointer ${t.disponible ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/40' : 'bg-zinc-800 text-zinc-400 border border-zinc-700'}">
+                                ${t.disponible ? 'Disponible' : 'Ocupado'}
+                            </button>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick="openEditTaxiModal('${t.id}')" class="flex-1 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-100 font-semibold transition">Editar</button>
+                            <button type="button" onclick="adminDeleteTaxi('${t.id}')" class="px-3 py-1.5 rounded-lg bg-red-600/20 hover:bg-red-600/30 border border-red-500/40 text-red-400 font-semibold transition">Eliminar</button>
+                        </div>
+                    </div>`).join('')
+                : `<p class="text-xs text-zinc-500">Sin unidades registradas.</p>`;
+
+            const ridesEl = document.getElementById('admin-rides-list');
+            ridesEl.innerHTML = carreras.length
+                ? carreras.slice(0, 10).map(r => `
+                    <div class="p-2.5 rounded-xl bg-zinc-950 border border-zinc-800 flex items-center justify-between gap-2 text-xs">
+                        <div class="min-w-0">
+                            <p class="font-semibold text-white truncate">${r.cliente_nombre} → <span class="text-red-400">${r.destino || 'Sin destino'}</span></p>
+                            <p class="text-[10px] text-zinc-500 truncate">${r.ubicacion_gps || ''}</p>
+                        </div>
+                        <button type="button" onclick="adminDeleteRide('${r.id}')" class="px-2 py-1 rounded-lg bg-zinc-800 hover:bg-red-600/30 text-[11px] text-red-400 shrink-0 transition">Borrar</button>
+                    </div>`).join('')
+                : `<p class="text-xs text-zinc-500">Sin carreras registradas.</p>`;
+
+            const revEl = document.getElementById('admin-reviews-list');
+            revEl.innerHTML = resenas.length
+                ? resenas.slice(0, 10).map(rv => `
+                    <div class="p-2.5 rounded-xl bg-zinc-950 border border-zinc-800 flex items-center justify-between gap-2 text-xs">
+                        <div class="min-w-0">
+                            <p class="font-semibold text-amber-400">★ ${rv.calificacion} <span class="text-white font-normal">· ${rv.autor || 'Cliente'}</span></p>
+                            <p class="text-[11px] text-zinc-400 truncate">${rv.comentario || 'Sin comentario'}</p>
+                        </div>
+                        <button type="button" onclick="adminDeleteReview('${rv.id}')" class="px-2 py-1 rounded-lg bg-zinc-800 hover:bg-red-600/30 text-[11px] text-red-400 shrink-0 transition">Borrar</button>
+                    </div>`).join('')
+                : `<p class="text-xs text-zinc-500">Sin reseñas registradas.</p>`;
+        }
+
+        async function adminSaveClientProfile(e) {
+            e.preventDefault();
+            clientProfile = {
+                nombre: document.getElementById('admin-client-name').value.trim(),
+                telefono: document.getElementById('admin-client-phone').value.trim()
+            };
             saveLocalData();
             renderClientProfile();
-            closeClientProfileModal();
-            if (sbConnected && supabaseClient) {
+            if (sbConnected && supabaseClient && clientProfile.telefono) {
                 try {
-                    await supabaseClient.from('profiles').upsert({ nombre, telefono, rol: 'cliente' }, { onConflict: 'telefono' });
+                    await supabaseClient.from('profiles').upsert({ nombre: clientProfile.nombre, telefono: clientProfile.telefono, rol: 'cliente' }, { onConflict: 'telefono' });
                 } catch (err) {}
             }
-            showToast('Perfil guardado');
+            showToast('Perfil de cliente actualizado');
         }
 
-        function setQuickDest(dest) {
-            document.getElementById('trip-dest').value = dest;
-        }
-
-        function getGPSLocation() {
-            if (!navigator.geolocation) {
-                showToast('Tu navegador no soporta GPS');
-                return;
-            }
-            showToast('Obteniendo ubicación GPS...');
-            navigator.geolocation.getCurrentPosition(
-                pos => {
-                    const { latitude, longitude } = pos.coords;
-                    document.getElementById('trip-origin').value = `https://maps.google.com/?q=${latitude.toFixed(6)},${longitude.toFixed(6)}`;
-                    showToast('Ubicación GPS lista');
-                },
-                () => showToast('No se pudo obtener el GPS')
-            );
-        }
-
-        function getTaxiStats(taxiId) {
-            const revs = resenas.filter(r => String(r.mototaxi_id) === String(taxiId));
-            const avg = revs.length ? (revs.reduce((s, r) => s + Number(r.calificacion || 0), 0) / revs.length) : 0;
-            return { count: revs.length, avg };
-        }
-
-        function renderMototaxis() {
-            const container = document.getElementById('mototaxis-list');
-            const list = onlyAvailable ? mototaxis.filter(t => t.disponible) : mototaxis;
-            if (!list.length) {
-                container.innerHTML = `<div class="rounded-2xl bg-zinc-900 border border-zinc-800 p-6 text-center text-xs text-zinc-400">No hay mototaxis para mostrar.</div>`;
-                return;
-            }
-            container.innerHTML = list.map(t => {
-                const stats = getTaxiStats(t.id);
-                const photo = t.foto_url
-                    ? `<img src="${t.foto_url}" class="w-full h-full object-cover" alt="${t.placa}">`
-                    : createMototaxiPlaceholderSVG('w-10 h-10');
-                const badge = t.disponible
-                    ? `<span class="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 text-[10px] font-bold">Disponible</span>`
-                    : `<span class="px-2 py-0.5 rounded-full bg-zinc-800 border border-zinc-700 text-zinc-400 text-[10px] font-bold">Ocupado</span>`;
-                return `
-                <article class="rounded-2xl bg-zinc-900 border border-zinc-800 p-3.5 space-y-3">
-                    <div class="flex items-center gap-3">
-                        <div class="w-14 h-14 rounded-2xl bg-white border border-zinc-700 overflow-hidden flex items-center justify-center shrink-0">${photo}</div>
-                        <div class="flex-1 min-w-0">
-                            <div class="flex items-center gap-2">
-                                <h3 class="text-base font-extrabold text-white truncate">${t.placa}</h3>
-                                ${badge}
-                            </div>
-                            <p class="text-[11px] text-zinc-400 truncate mt-0.5">ID: ${t.id_conductor}</p>
-                            <p class="text-[11px] text-amber-400 font-semibold mt-0.5">★ ${stats.avg.toFixed(1)} <span class="text-zinc-500 font-normal">(${stats.count})</span></p>
-                        </div>
-                    </div>
-                    <div class="grid grid-cols-2 gap-2">
-                        <button onclick="requestTrip('${t.id}')" class="py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-bold transition">
-                            Pedir por WhatsApp
-                        </button>
-                        <button onclick="openReviewModal('${t.id}')" class="py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-semibold transition">
-                            Calificar
-                        </button>
-                    </div>
-                </article>`;
-            }).join('');
-        }
-
-        async function requestTrip(taxiId) {
+        async function adminToggleTaxiAvailability(taxiId) {
             const taxi = mototaxis.find(t => String(t.id) === String(taxiId));
             if (!taxi) return;
-            const destino = document.getElementById('trip-dest').value.trim();
-            const origen = document.getElementById('trip-origin').value.trim();
-            if (!destino || !origen) {
-                showToast('Completa destino y ubicación primero');
-                return;
-            }
-            const ride = {
-                id: 'c-' + Date.now(),
-                mototaxi_id: taxi.id,
-                cliente_nombre: clientProfile.nombre || 'Invitado',
-                cliente_telefono: clientProfile.telefono || '',
-                ubicacion_gps: origen,
-                destino,
-                estado: 'finalizada',
-                created_at: new Date().toISOString()
-            };
-            carreras.unshift(ride);
+            taxi.disponible = !taxi.disponible;
             saveLocalData();
-
+            renderMototaxis();
+            renderAdminView();
+            if (loggedDriverId === taxi.id) renderDriverView();
             if (sbConnected && supabaseClient) {
-                try {
-                    await supabaseClient.from('carreras').insert({
-                        mototaxi_id: taxi.id,
-                        cliente_nombre: ride.cliente_nombre,
-                        cliente_telefono: ride.cliente_telefono,
-                        ubicacion_gps: ride.ubicacion_gps,
-                        destino: ride.destino,
-                        estado: 'finalizada'
-                    });
-                } catch (e) {}
+                try { await supabaseClient.from('mototaxis').update({ disponible: taxi.disponible }).eq('id', taxi.id); } catch (e) {}
             }
-
-            const phone = String(taxi.telefono_whatsapp || '').replace(/\D/g, '');
-            const text = encodeURIComponent(
-                `Hola *${taxi.placa}*! Solicito un mototaxi en *Mtaxi*.\n` +
-                `Cliente: ${ride.cliente_nombre}\n` +
-                `Destino: ${destino}\n` +
-                `Mi ubicación: ${origen}`
-            );
-            window.open(`https://wa.me/${phone}?text=${text}`, '_blank');
+            showToast('Disponibilidad actualizada');
         }
 
-        // ==================== RESEÑAS ====================
-        function openReviewModal(taxiId) {
+        async function adminDeleteTaxi(taxiId) {
             const taxi = mototaxis.find(t => String(t.id) === String(taxiId));
             if (!taxi) return;
-            document.getElementById('rev-taxi-id').value = taxi.id;
-            document.getElementById('rev-plate').textContent = taxi.placa;
-            document.getElementById('rev-comment').value = '';
-            setRating(5);
-            document.getElementById('modal-review').classList.remove('hidden');
-        }
-
-        function closeReviewModal() {
-            document.getElementById('modal-review').classList.add('hidden');
-        }
-
-        function setRating(n) {
-            currentRating = n;
-            const wrap = document.getElementById('rev-stars');
-            wrap.innerHTML = [1, 2, 3, 4, 5].map(i =>
-                `<button type="button" onclick="setRating(${i})" class="text-3xl leading-none transition ${i <= n ? 'text-amber-400 scale-110' : 'text-zinc-700'}">★</button>`
-            ).join('');
-        }
-
-        async function submitReview(e) {
-            e.preventDefault();
-            const mototaxi_id = document.getElementById('rev-taxi-id').value;
-            const comentario = document.getElementById('rev-comment').value.trim();
-            const rev = {
-                id: 'r-' + Date.now(),
-                mototaxi_id,
-                autor: clientProfile.nombre || 'Cliente',
-                calificacion: currentRating,
-                comentario,
-                created_at: new Date().toISOString()
-            };
-            resenas.unshift(rev);
-            saveLocalData();
-            if (sbConnected && supabaseClient) {
-                try {
-                    await supabaseClient.from('resenas').insert({
-                        mototaxi_id,
-                        autor: rev.autor,
-                        calificacion: rev.calificacion,
-                        comentario: rev.comentario
-                    });
-                } catch (err) {}
-            }
-            closeReviewModal();
-            renderMototaxis();
-            showToast('¡Gracias por tu calificación!');
-        }
-
-        // ==================== CONDUCTOR (DUEÑO) ====================
-        function switchDriverTab(tab) {
-            const isLogin = tab === 'login';
-            document.getElementById('form-driver-login').classList.toggle('hidden', !isLogin);
-            document.getElementById('form-driver-reg').classList.toggle('hidden', isLogin);
-            document.getElementById('dtab-login').className = isLogin
-                ? 'flex-1 py-2 rounded-lg bg-red-600 text-white text-xs font-bold transition'
-                : 'flex-1 py-2 rounded-lg text-zinc-400 hover:text-white text-xs font-bold transition';
-            document.getElementById('dtab-reg').className = !isLogin
-                ? 'flex-1 py-2 rounded-lg bg-red-600 text-white text-xs font-bold transition'
-                : 'flex-1 py-2 rounded-lg text-zinc-400 hover:text-white text-xs font-bold transition';
-            if (!isLogin && !regPhotoData) {
-                document.getElementById('reg-photo-preview').innerHTML = createMototaxiPlaceholderSVG('w-11 h-11');
-            }
-        }
-
-        function previewRegPhoto(e) {
-            const file = e.target.files?.[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = () => {
-                regPhotoData = reader.result;
-                document.getElementById('reg-photo-preview').innerHTML = `<img src="${regPhotoData}" class="w-full h-full object-cover">`;
-            };
-            reader.readAsDataURL(file);
-        }
-
-        function handleDriverLogin(e) {
-            e.preventDefault();
-            const placa = document.getElementById('login-plate').value.trim().toUpperCase();
-            const pin = document.getElementById('login-pin').value.trim();
-            const found = mototaxis.find(t => t.placa.toUpperCase() === placa && String(t.pin) === pin);
-            if (!found) {
-                showToast('Placa o PIN incorrectos');
-                return;
-            }
-            loggedDriverId = found.id;
-            renderDriverView();
-            showToast(`Bienvenido ${found.placa}`);
-        }
-
-        async function handleDriverRegister(e) {
-            e.preventDefault();
-            const placa = document.getElementById('reg-plate').value.trim().toUpperCase();
-            const id_conductor = document.getElementById('reg-id').value.trim();
-            const telefono_whatsapp = document.getElementById('reg-phone').value.trim().replace(/\D/g, '');
-            const pin = document.getElementById('reg-pin').value.trim();
-
-            if (mototaxis.some(t => t.placa.toUpperCase() === placa)) {
-                showToast('Esa placa ya está registrada');
-                return;
-            }
-
-            let newTaxi = {
-                id: 't-' + Date.now(),
-                placa,
-                id_conductor,
-                telefono_whatsapp,
-                pin,
-                foto_url: regPhotoData,
-                disponible: true
-            };
-
-            if (sbConnected && supabaseClient) {
-                try {
-                    const { data, error } = await supabaseClient.from('mototaxis').insert({
-                        placa, id_conductor, telefono_whatsapp, pin, foto_url: regPhotoData, disponible: true
-                    }).select().single();
-                    if (!error && data) newTaxi = data;
-                } catch (err) {}
-            }
-
-            mototaxis.push(newTaxi);
-            loggedDriverId = newTaxi.id;
-            regPhotoData = null;
+            mototaxis = mototaxis.filter(t => String(t.id) !== String(taxiId));
+            if (String(loggedDriverId) === String(taxiId)) loggedDriverId = null;
             saveLocalData();
             renderMototaxis();
             renderDriverView();
-            showToast('Unidad registrada');
-        }
-
-        function handleDriverLogout() {
-            loggedDriverId = null;
-            renderDriverView();
-        }
-
-        function renderDriverView() {
-            const authBox = document.getElementById('driver-auth-box');
-            const dash = document.getElementById('driver-dashboard');
-            const myTaxi = mototaxis.find(t => String(t.id) === String(loggedDriverId));
-
-            if (!myTaxi) {
-                authBox.classList.remove('hidden');
-                dash.classList.add('hidden');
-                return;
-            }
-
-            authBox.classList.add('hidden');
-            dash.classList.remove('hidden');
-
-            document.getElementById('dash-photo').innerHTML = myTaxi.foto_url
-                ? `<img src="${myTaxi.foto_url}" class="w-full h-full object-cover">`
-                : createMototaxiPlaceholderSVG('w-10 h-10');
-            document.getElementById('dash-plate').textContent = myTaxi.placa;
-            document.getElementById('dash-id').textContent = `ID: ${myTaxi.id_conductor}`;
-            document.getElementById('dash-phone').textContent = `WA: ${myTaxi.telefono_whatsapp}`;
-
-            const statusText = document.getElementById('dash-status-text');
-            const toggleBtn = document.getElementById('dash-toggle-btn');
-            if (myTaxi.disponible) {
-                statusText.textContent = 'Disponible';
-                statusText.className = 'text-sm font-bold text-emerald-400';
-                toggleBtn.textContent = 'Marcar ocupado';
-                toggleBtn.className = 'px-4 py-2 rounded-xl bg-zinc-700 hover:bg-zinc-600 text-white text-xs font-bold transition';
-            } else {
-                statusText.textContent = 'Ocupado';
-                statusText.className = 'text-sm font-bold text-zinc-400';
-                toggleBtn.textContent = 'Marcar disponible';
-                toggleBtn.className = 'px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition';
-            }
-
-            const myRides = carreras.filter(c => String(c.mototaxi_id) === String(myTaxi.id));
-            const stats = getTaxiStats(myTaxi.id);
-            document.getElementById('dash-rides-count').textContent = myRides.length;
-            document.getElementById('dash-rating-avg').textContent = stats.avg.toFixed(1);
-
-            const history = document.getElementById('dash-history');
-            history.innerHTML = myRides.length
-                ? myRides.slice(0, 10).map(r => `
-                    <div class="p-3 rounded-xl bg-zinc-950 border border-zinc-800 text-xs">
-                        <p class="font-bold text-white">${r.cliente_nombre} → <span class="text-red-400">${r.destino || 'Sin destino'}</span></p>
-                        <p class="text-[11px] text-zinc-500 mt-0.5 truncate">${r.ubicacion_gps || ''}</p>
-                    </div>`).join('')
-                : `<p class="text-xs text-zinc-500">Aún no hay carreras registradas.</p>`;
-        }
-
-        async function toggleMyAvailability() {
-            const myTaxi = mototaxis.find(t => String(t.id) === String(loggedDriverId));
-            if (!myTaxi) return;
-            const nextState = !myTaxi.disponible;
-            myTaxi.disponible = nextState;
-            saveLocalData();
-            renderDriverView();
-            renderMototaxis();
+            renderAdminView();
             if (sbConnected && supabaseClient) {
-                try {
-                    await supabaseClient.from('mototaxis').update({ disponible: nextState }).eq('id', myTaxi.id);
-                } catch (e) {}
+                try { await supabaseClient.from('mototaxis').delete().eq('id', taxi.id); } catch (e) {}
             }
-            showToast(nextState ? 'Ahora estás disponible' : 'Ahora estás ocupado');
+            showToast(`Unidad ${taxi.placa} eliminada`);
         }
 
+        async function adminDeleteRide(rideId) {
+            carreras = carreras.filter(r => String(r.id) !== String(rideId));
+            saveLocalData();
+            renderAdminView();
+            if (sbConnected && supabaseClient) {
+                try { await supabaseClient.from('carreras').delete().eq('id', rideId); } catch (e) {}
+            }
+            showToast('Carrera eliminada');
+        }
+
+        async function adminDeleteReview(revId) {
+            resenas = resenas.filter(r => String(r.id) !== String(revId));
+            saveLocalData();
+            renderMototaxis();
+            renderAdminView();
+            if (sbConnected && supabaseClient) {
+                try { await supabaseClient.from('resenas').delete().eq('id', revId); } catch (e) {}
+            }
+            showToast('Reseña eliminada');
+        }
+
+        function openAdminNewTaxiModal() {
+            editingTaxiId = null;
+            editPhotoData = null;
+            document.getElementById('edit-photo-preview').innerHTML = createMototaxiPlaceholderSVG('w-11 h-11');
+            document.getElementById('edit-photo').value = '';
+            document.getElementById('edit-plate').value = '';
+            document.getElementById('edit-id').value = '';
+            document.getElementById('edit-phone').value = '';
+            document.getElementById('edit-pin').value = '1234';
+            document.getElementById('edit-disponible').checked = true;
+            document.getElementById('edit-avail-row').classList.remove('hidden');
+            document.getElementById('edit-avail-row').classList.add('flex');
+            document.getElementById('modal-edit-taxi').classList.remove('hidden');
+        }
         // ==================== EDITAR DATOS MOTOTAXI ====================
-        function openEditTaxiModal() {
-            const myTaxi = mototaxis.find(t => String(t.id) === String(loggedDriverId));
-            if (!myTaxi) return;
-            editPhotoData = myTaxi.foto_url || null;
+        function openEditTaxiModal(targetTaxiId = null) {
+            const idToUse = targetTaxiId || loggedDriverId;
+            const targetTaxi = mototaxis.find(t => String(t.id) === String(idToUse));
+            if (!targetTaxi) return;
+            editingTaxiId = targetTaxi.id;
+            editPhotoData = targetTaxi.foto_url || null;
             document.getElementById('edit-photo-preview').innerHTML = editPhotoData
                 ? `<img src="${editPhotoData}" class="w-full h-full object-cover">`
                 : createMototaxiPlaceholderSVG('w-11 h-11');
             document.getElementById('edit-photo').value = '';
-            document.getElementById('edit-plate').value = myTaxi.placa || '';
-            document.getElementById('edit-id').value = myTaxi.id_conductor || '';
-            document.getElementById('edit-phone').value = myTaxi.telefono_whatsapp || '';
-            document.getElementById('edit-pin').value = myTaxi.pin || '';
+            document.getElementById('edit-plate').value = targetTaxi.placa || '';
+            document.getElementById('edit-id').value = targetTaxi.id_conductor || '';
+            document.getElementById('edit-phone').value = targetTaxi.telefono_whatsapp || '';
+            document.getElementById('edit-pin').value = targetTaxi.pin || '';
+            const availRow = document.getElementById('edit-avail-row');
+            document.getElementById('edit-disponible').checked = Boolean(targetTaxi.disponible);
+            if (adminSession) {
+                availRow.classList.remove('hidden');
+                availRow.classList.add('flex');
+            } else {
+                availRow.classList.add('hidden');
+                availRow.classList.remove('flex');
+            }
             document.getElementById('modal-edit-taxi').classList.remove('hidden');
         }
 
         function closeEditTaxiModal() {
+            editingTaxiId = null;
             document.getElementById('modal-edit-taxi').classList.add('hidden');
         }
 
@@ -939,34 +840,63 @@
 
         async function saveEditedTaxi(e) {
             e.preventDefault();
-            const myTaxi = mototaxis.find(t => String(t.id) === String(loggedDriverId));
-            if (!myTaxi) return;
-
             const placa = document.getElementById('edit-plate').value.trim().toUpperCase();
             const id_conductor = document.getElementById('edit-id').value.trim();
             const telefono_whatsapp = document.getElementById('edit-phone').value.trim().replace(/\D/g, '');
             const pin = document.getElementById('edit-pin').value.trim();
+            const disponible = document.getElementById('edit-disponible').checked;
 
-            if (mototaxis.some(t => String(t.id) !== String(myTaxi.id) && t.placa.toUpperCase() === placa)) {
+            if (!editingTaxiId) {
+                if (mototaxis.some(t => t.placa.toUpperCase() === placa)) {
+                    showToast('Esa placa ya está registrada');
+                    return;
+                }
+                let created = {
+                    id: 't-' + Date.now(),
+                    placa,
+                    id_conductor,
+                    telefono_whatsapp,
+                    pin,
+                    foto_url: editPhotoData,
+                    disponible
+                };
+                if (sbConnected && supabaseClient) {
+                    try {
+                        const { data, error } = await supabaseClient.from('mototaxis').insert({
+                            placa, id_conductor, telefono_whatsapp, pin, foto_url: editPhotoData, disponible
+                        }).select().single();
+                        if (!error && data) created = data;
+                    } catch (err) {}
+                }
+                mototaxis.push(created);
+                saveLocalData();
+                closeEditTaxiModal();
+                renderMototaxis();
+                renderAdminView();
+                showToast('Unidad creada');
+                return;
+            }
+
+            const targetTaxi = mototaxis.find(t => String(t.id) === String(editingTaxiId));
+            if (!targetTaxi) return;
+
+            if (mototaxis.some(t => String(t.id) !== String(targetTaxi.id) && t.placa.toUpperCase() === placa)) {
                 showToast('Esa placa ya está en uso por otra unidad');
                 return;
             }
 
-            myTaxi.placa = placa;
-            myTaxi.id_conductor = id_conductor;
-            myTaxi.telefono_whatsapp = telefono_whatsapp;
-            myTaxi.pin = pin;
-            myTaxi.foto_url = editPhotoData;
+            targetTaxi.placa = placa;
+            targetTaxi.id_conductor = id_conductor;
+            targetTaxi.telefono_whatsapp = telefono_whatsapp;
+            targetTaxi.pin = pin;
+            targetTaxi.foto_url = editPhotoData;
+            if (adminSession) targetTaxi.disponible = disponible;
 
             if (sbConnected && supabaseClient) {
                 try {
-                    const { error } = await supabaseClient.from('mototaxis').update({
-                        placa,
-                        id_conductor,
-                        telefono_whatsapp,
-                        pin,
-                        foto_url: editPhotoData
-                    }).eq('id', myTaxi.id);
+                    const payload = { placa, id_conductor, telefono_whatsapp, pin, foto_url: editPhotoData };
+                    if (adminSession) payload.disponible = disponible;
+                    const { error } = await supabaseClient.from('mototaxis').update(payload).eq('id', targetTaxi.id);
                     if (error) {
                         showToast(`Error al guardar: ${error.message}`);
                         return;
@@ -981,11 +911,26 @@
             closeEditTaxiModal();
             renderDriverView();
             renderMototaxis();
+            if (adminSession) renderAdminView();
             showToast('Datos actualizados');
         }
 
         // ==================== INICIO ====================
         window.addEventListener('DOMContentLoaded', () => {
+            const footerYear = document.getElementById('footer-year');
+            if (footerYear) footerYear.textContent = String(new Date().getFullYear());
+            try {
+                const savedAdmin = JSON.parse(sessionStorage.getItem('mtaxi_admin_session') || 'null');
+                if (savedAdmin && savedAdmin.user) adminSession = savedAdmin;
+            } catch (e) {}
+            updateAdminBadge();
+            document.addEventListener('click', (e) => {
+                const panel = document.getElementById('more-menu-panel');
+                const btn = document.getElementById('menu-dots-btn');
+                if (panel && !panel.classList.contains('hidden') && !panel.contains(e.target) && !btn?.contains(e.target)) {
+                    closeMoreMenu();
+                }
+            });
             loadLocalData();
             renderClientProfile();
             renderMototaxis();
