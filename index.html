@@ -559,7 +559,7 @@
 
         let sbClient = null;
         let sbStatus = 'connecting'; // 'connected' | 'fallback' | 'error'
-        let sbRealtimeChannel = null;
+        let sbPollInterval = null;
 
         // Estado global de la app
         let taxis = [];
@@ -707,7 +707,7 @@
             try {
                 sbClient = window.supabase.createClient(cfg.url, cfg.key);
                 await fetchMototaxisFromSupabase();
-                subscribeMototaxisRealtime();
+                startSupabasePolling();
             } catch (e) {
                 updateSupabaseStatusUI('fallback', 'Modo respaldo (localStorage) activo');
             }
@@ -760,14 +760,14 @@
         function subscribeMototaxisRealtime() {
             if (!sbClient) return;
             try {
-                if (sbRealtimeChannel) sbClient.removeChannel(sbRealtimeChannel);
-                sbRealtimeChannel = sbClient
-                    .channel('mtaxi-mototaxis-live')
-                    .on('postgres_changes', { event: '*', schema: 'public', table: 'mototaxis' }, () => {
-                        fetchMototaxisFromSupabase();
-                    })
-                    .subscribe();
-            } catch (e) {}
+        function startSupabasePolling() {
+            if (sbPollInterval) clearInterval(sbPollInterval);
+            // Evita WebSockets (wss://) en Canvas; actualiza por HTTP si está conectado
+            sbPollInterval = setInterval(() => {
+                if (sbClient && sbStatus === 'connected') {
+                    fetchMototaxisFromSupabase();
+                }
+            }, 15000);
         }
 
         function saveTaxis() {
