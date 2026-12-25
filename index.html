@@ -1074,6 +1074,20 @@
                 } catch (err) {}
             }
 
+            // Intentar abrir el menú nativo de compartir del navegador/móvil para "Agregar a inicio"
+            if (typeof navigator.share === 'function') {
+                try {
+                    await navigator.share({
+                        title: 'Mtaxi - Servicio de Mototaxis',
+                        text: 'Instala o agrega Mtaxi a tu pantalla de inicio',
+                        url: window.location.href
+                    });
+                    return;
+                } catch (err) {
+                    if (err?.name === 'AbortError') return;
+                }
+            }
+
             if (hint) {
                 const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
                 hint.textContent = isIOS
