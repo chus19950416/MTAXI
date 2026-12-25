@@ -1083,34 +1083,6 @@
             }
             showToast('Usa "Agregar a inicio" en tu navegador');
         }
-                    deferredInstallPrompt = null;
-                    updateInstallDrawerUI();
-                    return;
-                } catch (err) {}
-            }
-
-            // Intentar abrir el menú nativo de compartir del navegador/móvil para "Agregar a inicio"
-            if (typeof navigator.share === 'function') {
-                try {
-                    await navigator.share({
-                        title: 'Mtaxi - Servicio de Mototaxis',
-                        text: 'Instala o agrega Mtaxi a tu pantalla de inicio',
-                        url: window.location.href
-                    });
-                    return;
-                } catch (err) {
-                    if (err?.name === 'AbortError') return;
-                }
-            }
-
-            if (hint) {
-                const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
-                hint.textContent = isIOS
-                    ? 'En Safari: toca Compartir (↑) y luego "Agregar a inicio".'
-                    : 'En el menú del navegador (⋮), elige "Instalar app" o "Agregar a la pantalla principal".';
-                hint.classList.remove('hidden');
-            }
-        }
 
         window.addEventListener('beforeinstallprompt', (e) => {
             e.preventDefault();
