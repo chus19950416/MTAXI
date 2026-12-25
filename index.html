@@ -12,6 +12,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <!-- Lucide Icons CDN -->
     <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Supabase JS v2 SDK -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script>
         tailwind.config = {
             theme: {
@@ -105,12 +107,12 @@
                         <p class="text-[11px] text-zinc-400 font-medium mt-0.5">Servicio de Mototaxis</p>
                     </div>
                 </div>
-
-                <!-- Botón Configuración Supabase -->
+                <!-- Botón Configuración Supabase con indicador de estado -->
                 <button onclick="openSupabaseModal()" title="Configuración Supabase"
                     class="px-2.5 py-2 rounded-xl bg-[#27272A] hover:bg-zinc-700 text-zinc-200 border border-zinc-700 transition active:scale-95 flex items-center gap-1.5 text-xs font-semibold">
+                    <span id="sb-header-dot" class="w-2 h-2 rounded-full bg-zinc-500"></span>
                     <i data-lucide="database" class="w-4 h-4 text-[#EF4444]"></i>
-                    <span class="hidden sm:inline">Supabase</span>
+                    <span id="sb-header-label" class="hidden sm:inline">Supabase</span>
                 </button>
             </div>
 
@@ -509,8 +511,12 @@
                 </button>
             </div>
             <form onsubmit="saveSupabaseConfig(event)" class="p-5 space-y-3.5">
-                <p class="text-xs text-zinc-400 bg-[#09090B] border border-zinc-800 p-3 rounded-xl">
-                    Opcional: guarda tus credenciales de Supabase para futura sincronización en la nube. Actualmente la app guarda todo en <strong class="text-white">localStorage</strong>.
+                <div id="sb-modal-status" class="text-xs bg-[#09090B] border border-zinc-800 p-3 rounded-xl flex items-center gap-2.5">
+                    <span id="sb-modal-dot" class="w-2.5 h-2.5 rounded-full bg-zinc-500 shrink-0"></span>
+                    <span id="sb-modal-text" class="text-zinc-300 font-semibold">Conectando con Supabase...</span>
+                </div>
+                <p class="text-[11px] text-zinc-400">
+                    Las credenciales de tu proyecto ya están preconfiguradas. Si alguna tabla aún no existe en Supabase, la app usará <strong class="text-white">localStorage</strong> automáticamente como respaldo.
                 </p>
                 <div>
                     <label class="block text-[11px] font-bold text-zinc-400 uppercase mb-1">Supabase URL</label>
@@ -519,17 +525,17 @@
                 </div>
                 <div>
                     <label class="block text-[11px] font-bold text-zinc-400 uppercase mb-1">Supabase Anon Key</label>
-                    <textarea id="sb-key" rows="2" placeholder="eyJhbGciOiJIUzI1NiIs..."
+                    <textarea id="sb-key" rows="3" placeholder="eyJhbGciOiJIUzI1NiIs..."
                         class="w-full px-3.5 py-2.5 bg-[#09090B] border border-zinc-700 rounded-xl text-xs font-mono text-white focus:outline-none focus:ring-2 focus:ring-[#DC2626] resize-none"></textarea>
                 </div>
                 <div class="flex gap-2">
-                    <button type="button" onclick="clearSupabaseConfig()"
-                        class="px-4 py-2.5 rounded-xl bg-[#27272A] hover:bg-zinc-700 text-zinc-200 text-xs font-bold transition">
-                        Limpiar
+                    <button type="button" onclick="resetSupabaseDefault()"
+                        class="px-3.5 py-2.5 rounded-xl bg-[#27272A] hover:bg-zinc-700 text-zinc-200 text-xs font-bold transition">
+                        Restaurar
                     </button>
                     <button type="submit"
                         class="flex-1 py-2.5 rounded-xl bg-[#DC2626] hover:bg-[#EF4444] text-white text-xs font-extrabold transition">
-                        Guardar
+                        Guardar y Reconectar
                     </button>
                 </div>
             </form>
@@ -540,6 +546,9 @@
     <!-- JAVASCRIPT LOGIC                           -->
     <!-- ========================================== -->
     <script>
+        const DEFAULT_SUPABASE_URL = 'https://egztqfglhgboskdrioaz.supabase.co';
+        const DEFAULT_SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVnenRxZmdsaGdib3NrZHJpb2F6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgxOTk2NDMsImV4cCI6MjExMzc3NTY0M30.lgMHKK2ukM_6IXpjbQh58-mVZNwbSt911yVGrpoLvMs';
+
         const KEYS = {
             TAXIS: 'mtaxi_taxis_v3',
             CLIENT: 'mtaxi_client_v3',
@@ -548,94 +557,99 @@
             SUPABASE: 'mtaxi_supabase_v3'
         };
 
-        // SVG placeholder de mototaxi para fotos
-        function createMototaxiPlaceholderSVG(plateText = 'MT') {
-            const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160">
-                <rect x="3" y="3" width="154" height="154" rx="26" fill="#FFFFFF" stroke="#DC2626" stroke-width="6"/>
-                <g transform="translate(42, 16) scale(1.18)">
-                    <path d="M16 20L10 14M48 20L54 14" stroke="#52525B" stroke-width="2" stroke-linecap="round"/>
-                    <circle cx="9" cy="13" r="3.2" fill="#27272A" stroke="#09090B" stroke-width="1.2"/>
-                    <circle cx="55" cy="13" r="3.2" fill="#27272A" stroke="#09090B" stroke-width="1.2"/>
-                    <rect x="11" y="44" width="6.5" height="12" rx="3" fill="#09090B"/>
-                    <rect x="46.5" y="44" width="6.5" height="12" rx="3" fill="#09090B"/>
-                    <path d="M16 12C16 7.5 22 6 32 6C42 6 48 7.5 48 12L49 16H15L16 12Z" fill="#27272A" stroke="#09090B" stroke-width="1.2"/>
-                    <path d="M15 15H49L51 38C51 44 48 48 43 48H21C16 48 13 44 13 38L15 15Z" fill="#DC2626" stroke="#09090B" stroke-width="1.4"/>
+        let sbClient = null;
+        let sbStatus = 'connecting'; // 'connected' | 'fallback' | 'error'
+        let sbRealtimeChannel = null;
+
+        // Estado global de la app
+        let taxis = [];
+        let clientProfile = null;
+        let ownerId = null;
+        let activeRide = null;
+        let currentFilter = 'all';
+        let expandedReviews = {};
+        let selectedRating = 5;
+        let uploadedPhoto = '';
+        let toastTimer = null;
+
+        function createMototaxiPlaceholderSVG(label = 'MT') {
+            const safeLabel = String(label).replace(/[<>&"']/g, '');
+            const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+                <rect width="120" height="120" rx="20" fill="#F4F4F5"/>
+                <g transform="translate(28,16) scale(1)">
+                    <path d="M16 20L10 14M48 20L54 14" stroke="#3F3F46" stroke-width="2.4" stroke-linecap="round"/>
+                    <circle cx="9" cy="13" r="3.2" fill="#18181B"/>
+                    <circle cx="55" cy="13" r="3.2" fill="#18181B"/>
+                    <rect x="11" y="44" width="6.5" height="12" rx="3" fill="#18181B"/>
+                    <rect x="46.5" y="44" width="6.5" height="12" rx="3" fill="#18181B"/>
+                    <path d="M16 12C16 7.5 22 6 32 6C42 6 48 7.5 48 12L49 16H15L16 12Z" fill="#18181B"/>
+                    <path d="M15 15H49L51 38C51 44 48 48 43 48H21C16 48 13 44 13 38L15 15Z" fill="#DC2626"/>
                     <rect x="18" y="13" width="28" height="16" rx="4" fill="#CBD5E1" stroke="#18181B" stroke-width="1.8"/>
-                    <path d="M32 28L41 16.5" stroke="#09090B" stroke-width="1.6" stroke-linecap="round"/>
+                    <path d="M32 28L41 16.5" stroke="#09090B" stroke-width="2" stroke-linecap="round"/>
                     <rect x="17" y="31" width="7" height="3.2" rx="1.2" fill="#F59E0B"/>
                     <rect x="40" y="31" width="7" height="3.2" rx="1.2" fill="#F59E0B"/>
                     <path d="M16 36.5H48L47 41.5L39 43.5L36 47H28L25 43.5L17 41.5L16 36.5Z" fill="#18181B"/>
-                    <circle cx="23" cy="39.5" r="3.4" fill="#E4E4E7"/>
-                    <circle cx="41" cy="39.5" r="3.4" fill="#E4E4E7"/>
-                    <path d="M26.5 49C26.5 46 28.8 44.5 32 44.5C35.2 44.5 37.5 46 37.5 49H26.5Z" fill="#EF4444" stroke="#09090B" stroke-width="1.2"/>
-                    <rect x="28.5" y="48.5" width="7" height="11" rx="3.2" fill="#09090B"/>
+                    <circle cx="23" cy="39.5" r="3.2" fill="#FFFFFF"/>
+                    <circle cx="41" cy="39.5" r="3.2" fill="#FFFFFF"/>
+                    <path d="M26.5 49C26.5 46 28.8 44.5 32 44.5C35.2 44.5 37.5 46 37.5 49H26.5Z" fill="#EF4444"/>
+                    <rect x="28.5" y="48.5" width="7" height="11" rx="3.2" fill="#18181B"/>
                 </g>
-                <text x="50%" y="86%" text-anchor="middle" font-family="Inter, sans-serif" font-weight="800" font-size="19" fill="#09090B">${plateText}</text>
+                <rect x="24" y="88" width="72" height="22" rx="6" fill="#18181B"/>
+                <text x="60" y="103" font-family="Inter, Arial, sans-serif" font-size="11" font-weight="800" fill="#FFFFFF" text-anchor="middle">${safeLabel}</text>
             </svg>`;
             return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
         }
 
         const DEMO_TAXIS = [
             {
-                id: 'tx-101',
+                id: 'demo-1',
                 plate: 'MT-101',
                 driverId: '0601-1990-01234',
-                whatsapp: '50499001122',
+                whatsapp: '50499881122',
                 pin: '1234',
                 available: true,
                 photo: createMototaxiPlaceholderSVG('MT-101'),
                 reviews: [
-                    { author: 'María López', rating: 5, comment: 'Llegó súper rápido al Parque Central.', date: '24/12/2026' },
-                    { author: 'Pedro Zavala', rating: 5, comment: 'Muy amable y unidad limpia.', date: '22/12/2026' }
+                    { author: 'María López', rating: 5, comment: 'Muy rápido y amable.', date: '18/12/2026' }
                 ]
             },
             {
-                id: 'tx-204',
+                id: 'demo-2',
                 plate: 'MT-204',
                 driverId: '0601-1988-05678',
-                whatsapp: '50499003344',
+                whatsapp: '50499773344',
                 pin: '1234',
                 available: true,
                 photo: createMototaxiPlaceholderSVG('MT-204'),
                 reviews: [
-                    { author: 'Ana Torres', rating: 4, comment: 'Buen viaje hacia el Mercado Municipal.', date: '23/12/2026' }
+                    { author: 'José Reyes', rating: 4, comment: 'Buen servicio y unidad limpia.', date: '15/12/2026' }
                 ]
             },
             {
-                id: 'tx-308',
+                id: 'demo-3',
                 plate: 'MT-308',
-                driverId: '0601-1995-09012',
-                whatsapp: '50499005566',
+                driverId: '0601-1995-09101',
+                whatsapp: '50499665566',
                 pin: '1234',
                 available: false,
                 photo: createMototaxiPlaceholderSVG('MT-308'),
-                reviews: [
-                    { author: 'Luis Gómez', rating: 5, comment: 'Excelente servicio, recomendado.', date: '20/12/2026' }
-                ]
+                reviews: []
             }
         ];
 
-        let taxis = [];
-        let clientProfile = null;
-        let ownerId = null;
-        let activeRide = null;
-        let currentFilter = 'all';
-        let selectedRating = 5;
-        let uploadedPhoto = '';
-        let expandedReviews = {};
-        let toastTimer;
-
-        window.onload = function() {
-            loadData();
+        // SVG placeholder de mototaxi para fotos
+        window.onload = async function() {
+            loadLocalData();
             resetRegPhoto();
             renderClientProfile();
             renderActiveRideBanner();
             renderMototaxis();
             renderDriverView();
             lucide.createIcons();
+            await initSupabaseAndSync();
         };
 
-        function loadData() {
+        function loadLocalData() {
             try {
                 const stored = localStorage.getItem(KEYS.TAXIS);
                 taxis = stored ? JSON.parse(stored) : DEMO_TAXIS;
@@ -646,6 +660,114 @@
             } catch (e) {
                 taxis = DEMO_TAXIS;
             }
+        }
+
+        function getSupabaseConfig() {
+            try {
+                const saved = JSON.parse(localStorage.getItem(KEYS.SUPABASE) || 'null');
+                if (saved && saved.url && saved.key) return saved;
+            } catch (e) {}
+            return { url: DEFAULT_SUPABASE_URL, key: DEFAULT_SUPABASE_KEY };
+        }
+
+        function updateSupabaseStatusUI(state, message) {
+            sbStatus = state;
+            const hDot = document.getElementById('sb-header-dot');
+            const hLabel = document.getElementById('sb-header-label');
+            const mDot = document.getElementById('sb-modal-dot');
+            const mText = document.getElementById('sb-modal-text');
+
+            if (state === 'connected') {
+                hDot.className = 'w-2 h-2 rounded-full bg-[#16A34A] animate-pulse-green';
+                if (hLabel) hLabel.textContent = 'Conectado';
+                mDot.className = 'w-2.5 h-2.5 rounded-full bg-[#16A34A] shrink-0';
+                mText.textContent = message || 'Supabase Conectado en tiempo real';
+                mText.className = 'text-[#16A34A] font-bold';
+            } else if (state === 'fallback') {
+                hDot.className = 'w-2 h-2 rounded-full bg-amber-400';
+                if (hLabel) hLabel.textContent = 'Modo Local';
+                mDot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0';
+                mText.textContent = message || 'Modo respaldo (localStorage) — verifica tablas en Supabase';
+                mText.className = 'text-amber-400 font-semibold';
+            } else {
+                hDot.className = 'w-2 h-2 rounded-full bg-[#EF4444]';
+                if (hLabel) hLabel.textContent = 'Sin conexión';
+                mDot.className = 'w-2.5 h-2.5 rounded-full bg-[#EF4444] shrink-0';
+                mText.textContent = message || 'No se pudo conectar a Supabase';
+                mText.className = 'text-[#EF4444] font-semibold';
+            }
+        }
+
+        async function initSupabaseAndSync() {
+            const cfg = getSupabaseConfig();
+            if (!window.supabase || !cfg.url || !cfg.key) {
+                updateSupabaseStatusUI('fallback', 'SDK no disponible — usando modo local');
+                return;
+            }
+            try {
+                sbClient = window.supabase.createClient(cfg.url, cfg.key);
+                await fetchMototaxisFromSupabase();
+                subscribeMototaxisRealtime();
+            } catch (e) {
+                updateSupabaseStatusUI('fallback', 'Modo respaldo (localStorage) activo');
+            }
+        }
+
+        function mapSupabaseRowToTaxi(row) {
+            return {
+                id: String(row.id),
+                plate: row.placa || row.plate || 'MT',
+                driverId: row.id_conductor || row.driver_id || '',
+                whatsapp: row.telefono_whatsapp || row.whatsapp || '',
+                pin: row.pin || '1234',
+                available: Boolean(row.disponible),
+                photo: row.foto_url || createMototaxiPlaceholderSVG(row.placa || 'MT'),
+                reviews: Array.isArray(row.resenas) ? row.resenas.map(r => ({
+                    author: r.autor || 'Cliente',
+                    rating: Number(r.calificacion) || 5,
+                    comment: r.comentario || '',
+                    date: r.created_at ? new Date(r.created_at).toLocaleDateString('es-HN') : ''
+                })) : []
+            };
+        }
+
+        async function fetchMototaxisFromSupabase() {
+            if (!sbClient) return;
+            try {
+                const { data, error } = await sbClient
+                    .from('mototaxis')
+                    .select('*')
+                    .order('created_at', { ascending: false });
+
+                if (error) {
+                    updateSupabaseStatusUI('fallback', 'Supabase conectado (crea la tabla mototaxis)');
+                    return;
+                }
+
+                updateSupabaseStatusUI('connected', 'Supabase Conectado');
+
+                if (data && data.length > 0) {
+                    taxis = data.map(mapSupabaseRowToTaxi);
+                    saveTaxis();
+                    renderMototaxis();
+                    renderDriverView();
+                }
+            } catch (e) {
+                updateSupabaseStatusUI('fallback', 'Modo respaldo (localStorage) activo');
+            }
+        }
+
+        function subscribeMototaxisRealtime() {
+            if (!sbClient) return;
+            try {
+                if (sbRealtimeChannel) sbClient.removeChannel(sbRealtimeChannel);
+                sbRealtimeChannel = sbClient
+                    .channel('mtaxi-mototaxis-live')
+                    .on('postgres_changes', { event: '*', schema: 'public', table: 'mototaxis' }, () => {
+                        fetchMototaxisFromSupabase();
+                    })
+                    .subscribe();
+            } catch (e) {}
         }
 
         function saveTaxis() {
@@ -701,7 +823,7 @@
         function closeClientProfileModal() {
             document.getElementById('modal-client-profile').classList.add('hidden');
         }
-        function saveClientProfile(e) {
+        async function saveClientProfile(e) {
             e.preventDefault();
             const name = document.getElementById('input-client-name').value.trim();
             const phone = document.getElementById('input-client-phone').value.trim();
@@ -710,6 +832,15 @@
             localStorage.setItem(KEYS.CLIENT, JSON.stringify(clientProfile));
             renderClientProfile();
             closeClientProfileModal();
+
+            if (sbClient && sbStatus === 'connected') {
+                try {
+                    await sbClient.from('profiles').upsert(
+                        { nombre: name, telefono: phone, rol: 'cliente' },
+                        { onConflict: 'telefono' }
+                    );
+                } catch (err) {}
+            }
             showToast('Perfil guardado correctamente.', 'success');
         }
         function renderClientProfile() {
@@ -914,20 +1045,20 @@
         function closeReviewModal() {
             document.getElementById('modal-review').classList.add('hidden');
         }
-        function setRating(val) {
-            selectedRating = val;
+        function setRating(n) {
+            selectedRating = n;
             const labels = ['', 'Muy malo', 'Regular', 'Bueno', 'Muy bueno', '¡Excelente servicio!'];
-            document.getElementById('rating-text').textContent = labels[val];
-            const icons = document.querySelectorAll('#star-picker i');
-            icons.forEach((icon, i) => {
-                if (i < val) {
-                    icon.className = 'w-9 h-9 text-[#EF4444] fill-[#EF4444]';
+            document.getElementById('rating-text').textContent = labels[n] || '';
+            const btns = document.querySelectorAll('#star-picker button i, #star-picker button svg');
+            btns.forEach((icon, idx) => {
+                if (idx < n) {
+                    icon.setAttribute('class', 'w-9 h-9 text-[#EF4444] fill-[#EF4444]');
                 } else {
-                    icon.className = 'w-9 h-9 text-zinc-600';
+                    icon.setAttribute('class', 'w-9 h-9 text-zinc-600');
                 }
             });
         }
-        function submitReview(e) {
+        async function submitReview(e) {
             e.preventDefault();
             if (!activeRide) return;
             const comment = document.getElementById('review-comment').value.trim() || 'Buen servicio.';
@@ -942,6 +1073,25 @@
                 });
                 saveTaxis();
             }
+
+            if (sbClient && sbStatus === 'connected') {
+                try {
+                    await sbClient.from('carreras').insert({
+                        mototaxi_id: activeRide.taxiId,
+                        cliente_nombre: clientProfile?.name || 'Cliente',
+                        cliente_telefono: clientProfile?.phone || '',
+                        ubicacion_gps: activeRide.location || '',
+                        destino: activeRide.destination || '',
+                        estado: 'finalizada'
+                    });
+                    await sbClient.from('resenas').insert({
+                        mototaxi_id: activeRide.taxiId,
+                        calificacion: selectedRating,
+                        comentario: comment
+                    });
+                } catch (err) {}
+            }
+
             activeRide = null;
             localStorage.removeItem(KEYS.ACTIVE_RIDE);
             closeReviewModal();
@@ -994,29 +1144,7 @@
             reader.readAsDataURL(file);
         }
 
-        function handleDriverLogin(e) {
-            e.preventDefault();
-            const idInput = document.getElementById('login-id').value.trim().toUpperCase();
-            const pin = document.getElementById('login-pin').value.trim();
-
-            const found = taxis.find(t =>
-                (t.plate.toUpperCase() === idInput || t.driverId.toUpperCase() === idInput) &&
-                String(t.pin) === pin
-            );
-
-            if (!found) {
-                showToast('Placa/ID o PIN incorrectos.', 'error');
-                return;
-            }
-
-            ownerId = found.id;
-            localStorage.setItem(KEYS.OWNER_SESSION, ownerId);
-            e.target.reset();
-            renderDriverView();
-            showToast(`Sesión iniciada: ${found.plate}`, 'success');
-        }
-
-        function handleDriverRegister(e) {
+        async function handleDriverRegister(e) {
             e.preventDefault();
             const plate = document.getElementById('reg-plate').value.trim().toUpperCase();
             const pin = document.getElementById('reg-pin').value.trim();
@@ -1028,14 +1156,36 @@
                 return;
             }
 
+            const photoData = uploadedPhoto || createMototaxiPlaceholderSVG(plate);
+            let newId = 'tx-' + Date.now();
+
+            if (sbClient && sbStatus === 'connected') {
+                try {
+                    const { data, error } = await sbClient
+                        .from('mototaxis')
+                        .insert({
+                            placa: plate,
+                            id_conductor: driverId,
+                            telefono_whatsapp: whatsapp,
+                            foto_url: photoData,
+                            disponible: true
+                        })
+                        .select()
+                        .single();
+                    if (!error && data && data.id) {
+                        newId = String(data.id);
+                    }
+                } catch (err) {}
+            }
+
             const newTaxi = {
-                id: 'tx-' + Date.now(),
+                id: newId,
                 plate,
                 driverId,
                 whatsapp,
                 pin,
                 available: true,
-                photo: uploadedPhoto || createMototaxiPlaceholderSVG(plate),
+                photo: photoData,
                 reviews: []
             };
 
@@ -1050,15 +1200,31 @@
             renderMototaxis();
             showToast(`Mototaxi ${plate} registrado.`, 'success');
         }
-
+        function handleDriverLogin(e) {
+            e.preventDefault();
+            const idInput = document.getElementById('login-id').value.trim().toUpperCase();
+            const pinInput = document.getElementById('login-pin').value.trim();
+            const found = taxis.find(t =>
+                (t.plate.toUpperCase() === idInput || t.driverId.toUpperCase() === idInput) &&
+                String(t.pin || '1234') === pinInput
+            );
+            if (!found) {
+                showToast('Placa/ID o PIN incorrecto.', 'error');
+                return;
+            }
+            ownerId = found.id;
+            localStorage.setItem(KEYS.OWNER_SESSION, ownerId);
+            e.target.reset();
+            renderDriverView();
+            showToast(`Bienvenido, ${found.plate}`, 'success');
+        }
         function handleDriverLogout() {
             ownerId = null;
             localStorage.removeItem(KEYS.OWNER_SESSION);
             renderDriverView();
-            showToast('Sesión de dueño cerrada.', 'info');
+            showToast('Sesión cerrada.', 'info');
         }
-
-        function toggleOwnerAvailability(taxiId) {
+        async function toggleOwnerAvailability(taxiId) {
             if (!ownerId || ownerId !== taxiId) {
                 showToast('No autorizado.', 'error');
                 return;
@@ -1069,6 +1235,16 @@
             saveTaxis();
             renderDriverView();
             renderMototaxis();
+
+            if (sbClient && sbStatus === 'connected') {
+                try {
+                    await sbClient
+                        .from('mototaxis')
+                        .update({ disponible: taxi.available })
+                        .eq('id', taxi.id);
+                } catch (err) {}
+            }
+
             showToast(`${taxi.plate}: ${taxi.available ? 'DISPONIBLE' : 'No disponible'}`, taxi.available ? 'success' : 'info');
         }
 
@@ -1149,28 +1325,31 @@
 
         // Supabase Modal
         function openSupabaseModal() {
-            const cfg = JSON.parse(localStorage.getItem(KEYS.SUPABASE) || 'null');
-            document.getElementById('sb-url').value = cfg?.url || '';
-            document.getElementById('sb-key').value = cfg?.key || '';
+            const cfg = getSupabaseConfig();
+            document.getElementById('sb-url').value = cfg.url || '';
+            document.getElementById('sb-key').value = cfg.key || '';
             document.getElementById('modal-supabase').classList.remove('hidden');
             lucide.createIcons();
         }
         function closeSupabaseModal() {
             document.getElementById('modal-supabase').classList.add('hidden');
         }
-        function saveSupabaseConfig(e) {
+        async function saveSupabaseConfig(e) {
             e.preventDefault();
             const url = document.getElementById('sb-url').value.trim();
             const key = document.getElementById('sb-key').value.trim();
             localStorage.setItem(KEYS.SUPABASE, JSON.stringify({ url, key }));
+            updateSupabaseStatusUI('connecting', 'Reconectando...');
+            await initSupabaseAndSync();
             closeSupabaseModal();
-            showToast('Configuración de Supabase guardada.', 'success');
+            showToast(sbStatus === 'connected' ? 'Supabase conectado.' : 'Guardado en modo respaldo.', sbStatus === 'connected' ? 'success' : 'info');
         }
-        function clearSupabaseConfig() {
+        async function resetSupabaseDefault() {
             localStorage.removeItem(KEYS.SUPABASE);
-            document.getElementById('sb-url').value = '';
-            document.getElementById('sb-key').value = '';
-            showToast('Credenciales eliminadas.', 'info');
+            document.getElementById('sb-url').value = DEFAULT_SUPABASE_URL;
+            document.getElementById('sb-key').value = DEFAULT_SUPABASE_KEY;
+            await initSupabaseAndSync();
+            showToast('Credenciales restauradas.', 'info');
         }
 
         // Toast
