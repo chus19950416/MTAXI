@@ -166,6 +166,33 @@
 
             <!-- Lista de mototaxis -->
             <section id="mototaxis-list" class="space-y-3"></section>
+
+            <!-- Seguimiento en tiempo real para el cliente -->
+            <section id="client-tracking-panel" class="hidden rounded-2xl bg-zinc-900 border border-red-500/40 p-4 space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                    <div>
+                        <p class="text-[11px] font-bold uppercase text-red-400">Seguimiento en vivo</p>
+                        <h3 id="track-title" class="text-sm font-extrabold text-white">Unidad en camino</h3>
+                    </div>
+                    <span id="track-status-badge" class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/40">
+                        En camino
+                    </span>
+                </div>
+                <div class="grid grid-cols-2 gap-2 text-center">
+                    <div class="p-2.5 rounded-xl bg-zinc-950 border border-zinc-800">
+                        <p id="track-eta" class="text-base font-extrabold text-white">-- min</p>
+                        <p class="text-[10px] text-zinc-400">Llegada aprox.</p>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-zinc-950 border border-zinc-800">
+                        <p id="track-distance" class="text-base font-extrabold text-amber-400">-- km</p>
+                        <p class="text-[10px] text-zinc-400">Distancia</p>
+                    </div>
+                </div>
+                <div class="flex items-center justify-between gap-2 text-[11px] text-zinc-400">
+                    <span id="track-updated" class="truncate">Esperando ubicación del taxi...</span>
+                    <a id="track-map-link" href="#" target="_blank" rel="noopener" class="text-red-400 hover:text-red-300 font-semibold shrink-0 hidden">Ver mapa</a>
+                </div>
+            </section>
         </main>
 
         <!-- ==================== MODAL PERFIL CLIENTE ==================== -->
@@ -289,6 +316,22 @@
                             <p id="dash-rating-avg" class="text-xl font-extrabold text-amber-400">0.0</p>
                             <p class="text-[11px] text-zinc-400">Calificación</p>
                         </div>
+                    </div>
+
+                    <!-- Ubicación en vivo y aviso de llegada del conductor -->
+                    <div class="p-3.5 rounded-xl bg-zinc-950 border border-zinc-800 space-y-3">
+                        <div class="flex items-center justify-between gap-2">
+                            <div>
+                                <p class="text-xs font-bold text-white">Ubicación en tiempo real</p>
+                                <p id="dash-gps-status" class="text-[11px] text-zinc-400">GPS desactivado</p>
+                            </div>
+                            <button id="dash-gps-btn" type="button" onclick="toggleDriverLiveGPS()" class="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-white transition">
+                                Activar GPS
+                            </button>
+                        </div>
+                        <button id="dash-arrived-btn" type="button" onclick="notifyDriverArrived()" class="w-full py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-bold transition">
+                            Ya llegué a la ubicación
+                        </button>
                     </div>
                 </section>
 
@@ -520,6 +563,10 @@
         let editingTaxiId = null;
         let toastTimer = null;
         let deferredInstallPrompt = null;
+        let driverWatchId = null;
+        let activeTrackingTaxiId = null;
+        let clientCoords = null;
+        let driverArrivedMap = {};
 
         const DEFAULT_ADMIN_USER = 'admin';
         const DEFAULT_ADMIN_PASS = 'admin123';
@@ -659,11 +706,83 @@
             navigator.geolocation.getCurrentPosition(
                 pos => {
                     const { latitude, longitude } = pos.coords;
+                    clientCoords = { lat: latitude, lng: longitude };
                     if (input) input.value = `https://maps.google.com/?q=${latitude},${longitude}`;
+                    renderClientTrackingPanel();
                     showToast('Ubicación GPS lista');
                 },
                 () => showToast('No se pudo obtener el GPS')
             );
+        }
+
+        function haversineKm(lat1, lon1, lat2, lon2) {
+            const R = 6371;
+            const dLat = (lat2 - lat1) * Math.PI / 180;
+            const dLon = (lon2 - lon1) * Math.PI / 180;
+            const a = Math.sin(dLat / 2) ** 2 +
+                Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                Math.sin(dLon / 2) ** 2;
+            return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        }
+
+        function renderClientTrackingPanel() {
+            const panel = document.getElementById('client-tracking-panel');
+            if (!panel) return;
+            const taxi = mototaxis.find(t => String(t.id) === String(activeTrackingTaxiId));
+            if (!taxi) {
+                panel.classList.add('hidden');
+                return;
+            }
+            panel.classList.remove('hidden');
+
+            const arrived = Boolean(driverArrivedMap[taxi.id]);
+            const titleEl = document.getElementById('track-title');
+            const badgeEl = document.getElementById('track-status-badge');
+            const etaEl = document.getElementById('track-eta');
+            const distEl = document.getElementById('track-distance');
+            const updEl = document.getElementById('track-updated');
+            const mapLink = document.getElementById('track-map-link');
+
+            if (titleEl) titleEl.textContent = `${taxi.placa} · Seguimiento en vivo`;
+
+            if (arrived) {
+                if (badgeEl) {
+                    badgeEl.textContent = '¡Ya llegó!';
+                    badgeEl.className = 'px-2.5 py-1 rounded-full text-[10px] font-bold bg-red-600 text-white';
+                }
+                if (etaEl) etaEl.textContent = '0 min';
+                if (distEl) distEl.textContent = 'En el punto';
+                if (updEl) updEl.textContent = 'El conductor marcó que ya llegó a tu ubicación.';
+            } else {
+                if (badgeEl) {
+                    badgeEl.textContent = 'En camino';
+                    badgeEl.className = 'px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/40';
+                }
+                if (taxi.lat != null && taxi.lng != null) {
+                    if (mapLink) {
+                        mapLink.href = `https://maps.google.com/?q=${taxi.lat},${taxi.lng}`;
+                        mapLink.classList.remove('hidden');
+                    }
+                    if (updEl) {
+                        const timeTxt = taxi.gps_updated_at ? new Date(taxi.gps_updated_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'ahora';
+                        updEl.textContent = `GPS actualizado (${timeTxt})`;
+                    }
+                    if (clientCoords) {
+                        const km = haversineKm(clientCoords.lat, clientCoords.lng, taxi.lat, taxi.lng);
+                        const etaMin = Math.max(1, Math.round((km / 24) * 60));
+                        if (distEl) distEl.textContent = `${km.toFixed(2)} km`;
+                        if (etaEl) etaEl.textContent = `${etaMin} min`;
+                    } else {
+                        if (distEl) distEl.textContent = 'GPS activo';
+                        if (etaEl) etaEl.textContent = 'Activa tu GPS';
+                    }
+                } else {
+                    if (mapLink) mapLink.classList.add('hidden');
+                    if (distEl) distEl.textContent = '-- km';
+                    if (etaEl) etaEl.textContent = '-- min';
+                    if (updEl) updEl.textContent = 'Esperando que el conductor active su GPS...';
+                }
+            }
         }
 
         function setFilter(availOnly) {
@@ -724,7 +843,10 @@
                 estado: 'solicitada'
             };
             carreras.unshift(ride);
+            activeTrackingTaxiId = taxi.id;
+            driverArrivedMap[taxi.id] = false;
             saveLocalData();
+            renderClientTrackingPanel();
             if (sbConnected && supabaseClient) {
                 try {
                     await supabaseClient.from('carreras').insert({
@@ -898,6 +1020,70 @@
                 : '0.0';
             document.getElementById('dash-rides-count').textContent = String(myRides.length);
             document.getElementById('dash-rating-avg').textContent = avg;
+
+            const gpsStatus = document.getElementById('dash-gps-status');
+            const gpsBtn = document.getElementById('dash-gps-btn');
+            if (driverWatchId !== null) {
+                if (gpsStatus) gpsStatus.textContent = taxi.lat != null ? `Transmitiendo (${Number(taxi.lat).toFixed(4)}, ${Number(taxi.lng).toFixed(4)})` : 'Buscando señal GPS...';
+                if (gpsBtn) gpsBtn.textContent = 'Detener GPS';
+            } else {
+                if (gpsStatus) gpsStatus.textContent = taxi.lat != null ? 'Última ubicación guardada' : 'GPS desactivado';
+                if (gpsBtn) gpsBtn.textContent = 'Activar GPS';
+            }
+        }
+
+        function toggleDriverLiveGPS() {
+            const taxi = mototaxis.find(t => String(t.id) === String(loggedDriverId));
+            if (!taxi) return;
+
+            if (driverWatchId !== null) {
+                navigator.geolocation.clearWatch(driverWatchId);
+                driverWatchId = null;
+                renderDriverView();
+                showToast('GPS en vivo detenido');
+                return;
+            }
+
+            if (!navigator.geolocation) {
+                showToast('GPS no disponible en este navegador');
+                return;
+            }
+
+            driverWatchId = navigator.geolocation.watchPosition(
+                async (pos) => {
+                    taxi.lat = pos.coords.latitude;
+                    taxi.lng = pos.coords.longitude;
+                    taxi.gps_updated_at = new Date().toISOString();
+                    saveLocalData();
+                    renderDriverView();
+                    if (String(activeTrackingTaxiId) === String(taxi.id)) {
+                        renderClientTrackingPanel();
+                    }
+                },
+                () => showToast('No se pudo leer el GPS del conductor'),
+                { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 }
+            );
+            renderDriverView();
+            showToast('GPS en vivo activado');
+        }
+
+        async function notifyDriverArrived() {
+            const taxi = mototaxis.find(t => String(t.id) === String(loggedDriverId));
+            if (!taxi) return;
+            driverArrivedMap[taxi.id] = true;
+            activeTrackingTaxiId = taxi.id;
+
+            const latestRide = carreras.find(r => String(r.mototaxi_id) === String(taxi.id));
+            if (latestRide) latestRide.estado = 'llego';
+            saveLocalData();
+            renderClientTrackingPanel();
+
+            if (sbConnected && supabaseClient && latestRide && !String(latestRide.id).startsWith('r-')) {
+                try {
+                    await supabaseClient.from('carreras').update({ estado: 'llego' }).eq('id', latestRide.id);
+                } catch (e) {}
+            }
+            showToast(`Avisaste que ${taxi.placa} ya llegó`);
         }
 
         async function toggleMyAvailability() {
@@ -1487,6 +1673,7 @@
             updateRoleBadges();
             updateInstallDrawerUI();
             renderMototaxis();
+            renderClientTrackingPanel();
             initSupabase();
         });
     </script>
