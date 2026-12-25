@@ -85,9 +85,6 @@
                         <span>Iniciar sesión</span>
                         <span id="admin-menu-badge" class="hidden px-1.5 py-0.5 rounded bg-red-600 text-[10px] text-white">ON</span>
                     </button>
-                    <button id="menu-install-btn" type="button" onclick="closeMoreMenu(); handleInstallApp();" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-left text-xs font-semibold text-zinc-200 hover:bg-zinc-800 transition">
-                        <span id="menu-install-label">Instalar como app</span>
-                    </button>
                 </div>
             </div>
         </header>
@@ -116,8 +113,8 @@
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5.121 17.804A13.937 13.937 0 0112 16c2.5 0 4.847.655 6.879 1.804M15 10a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
                     </div>
                     <div class="min-w-0">
-                        <p id="client-display-name" class="text-sm font-bold text-white truncate">Invitado</p>
-                        <p id="client-display-phone" class="text-xs text-zinc-400 truncate">Agrega tu nombre y teléfono</p>
+                        <p id="client-display-name" class="text-sm font-bold text-white truncate">Sin perfil</p>
+                        <p id="client-display-phone" class="text-xs text-zinc-400 truncate">Completa tu nombre y teléfono</p>
                     </div>
                 </div>
                 <button onclick="openClientProfileModal()" class="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-zinc-100 transition shrink-0">
@@ -426,14 +423,7 @@
                 </form>
             </div>
 
-            <div class="space-y-2.5 pt-4 border-t border-zinc-800">
-                <button id="drawer-install-btn" type="button" onclick="handleInstallApp()" class="w-full py-2.5 px-3.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-white font-semibold text-xs flex items-center justify-center gap-2 transition">
-                    <svg class="w-4 h-4 text-red-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V4"/>
-                    </svg>
-                    <span id="drawer-install-label">Instalar app</span>
-                </button>
-                <p id="drawer-install-hint" class="hidden text-[11px] text-zinc-400 leading-relaxed bg-zinc-950/80 border border-zinc-800 rounded-xl p-2.5"></p>
+            <div class="pt-4 border-t border-zinc-800">
                 <p class="text-[11px] text-zinc-500">Mtaxi · Acceso seguro</p>
             </div>
         </div>
@@ -553,7 +543,7 @@
         let mototaxis = [];
         let carreras = [];
         let resenas = [];
-        let clientProfile = { nombre: 'Invitado', telefono: '' };
+        let clientProfile = { nombre: '', telefono: '' };
         let onlyAvailable = false;
         let loggedDriverId = null;
         let adminSession = null;
@@ -562,7 +552,6 @@
         let editPhotoData = null;
         let editingTaxiId = null;
         let toastTimer = null;
-        let deferredInstallPrompt = null;
         let driverWatchId = null;
         let activeTrackingTaxiId = null;
         let clientCoords = null;
@@ -661,13 +650,21 @@
         function renderClientProfile() {
             const nameEl = document.getElementById('client-display-name');
             const phoneEl = document.getElementById('client-display-phone');
-            if (nameEl) nameEl.textContent = clientProfile.nombre || 'Invitado';
-            if (phoneEl) phoneEl.textContent = clientProfile.telefono || 'Agrega tu nombre y teléfono';
+            const hasName = Boolean((clientProfile.nombre || '').trim());
+            const hasPhone = Boolean((clientProfile.telefono || '').trim());
+            if (nameEl) nameEl.textContent = hasName ? clientProfile.nombre.trim() : 'Sin perfil';
+            if (phoneEl) phoneEl.textContent = hasPhone ? clientProfile.telefono.trim() : 'Completa tu nombre y teléfono';
+        }
+
+        function hasCompleteClientProfile() {
+            const nombre = (clientProfile.nombre || '').trim();
+            const telefono = (clientProfile.telefono || '').trim();
+            return Boolean(nombre && telefono);
         }
 
         function openClientProfileModal() {
-            document.getElementById('client-name-input').value = clientProfile.nombre === 'Invitado' ? '' : (clientProfile.nombre || '');
-            document.getElementById('client-phone-input').value = clientProfile.telefono || '';
+            document.getElementById('client-name-input').value = (clientProfile.nombre || '').trim();
+            document.getElementById('client-phone-input').value = (clientProfile.telefono || '').trim();
             document.getElementById('modal-client-profile').classList.remove('hidden');
         }
 
@@ -677,14 +674,17 @@
 
         async function saveClientProfile(e) {
             e.preventDefault();
-            clientProfile = {
-                nombre: document.getElementById('client-name-input').value.trim() || 'Invitado',
-                telefono: document.getElementById('client-phone-input').value.trim()
-            };
+            const nombre = document.getElementById('client-name-input').value.trim();
+            const telefono = document.getElementById('client-phone-input').value.trim();
+            if (!nombre || !telefono) {
+                showToast('Completa tu nombre y teléfono');
+                return;
+            }
+            clientProfile = { nombre, telefono };
             saveLocalData();
             renderClientProfile();
             closeClientProfileModal();
-            if (sbConnected && supabaseClient && clientProfile.telefono) {
+            if (sbConnected && supabaseClient) {
                 try {
                     await supabaseClient.from('profiles').upsert({ nombre: clientProfile.nombre, telefono: clientProfile.telefono, rol: 'cliente' }, { onConflict: 'telefono' });
                 } catch (err) {}
@@ -831,13 +831,18 @@
         async function requestRide(taxiId) {
             const taxi = mototaxis.find(t => String(t.id) === String(taxiId));
             if (!taxi) return;
+            if (!hasCompleteClientProfile()) {
+                showToast('Completa tu nombre y teléfono antes de pedir');
+                openClientProfileModal();
+                return;
+            }
             const destino = document.getElementById('trip-dest')?.value.trim() || 'Por confirmar';
             const origen = document.getElementById('trip-origin')?.value.trim() || 'Ubicación no especificada';
             const ride = {
                 id: 'r-' + Date.now(),
                 mototaxi_id: taxi.id,
-                cliente_nombre: clientProfile.nombre || 'Invitado',
-                cliente_telefono: clientProfile.telefono || '',
+                cliente_nombre: clientProfile.nombre.trim(),
+                cliente_telefono: clientProfile.telefono.trim(),
                 ubicacion_gps: origen,
                 destino,
                 estado: 'solicitada'
@@ -1027,8 +1032,8 @@
                 if (gpsStatus) gpsStatus.textContent = taxi.lat != null ? `Transmitiendo (${Number(taxi.lat).toFixed(4)}, ${Number(taxi.lng).toFixed(4)})` : 'Buscando señal GPS...';
                 if (gpsBtn) gpsBtn.textContent = 'Detener GPS';
             } else {
-                if (gpsStatus) gpsStatus.textContent = taxi.lat != null ? 'Última ubicación guardada' : 'GPS desactivado';
-                if (gpsBtn) gpsBtn.textContent = 'Activar GPS';
+                userInput.value = (clientProfile.nombre || '').trim();
+                passInput.value = (clientProfile.telefono || '').trim();
             }
         }
 
@@ -1223,86 +1228,6 @@
         function closeUnifiedLoginModal() {
             document.getElementById('modal-unified-login').classList.add('hidden');
         }
-
-        function isStandaloneApp() {
-            return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-        }
-
-        function updateInstallDrawerUI() {
-            const btn = document.getElementById('drawer-install-btn');
-            const label = document.getElementById('drawer-install-label');
-            const menuBtn = document.getElementById('menu-install-btn');
-            const menuLabel = document.getElementById('menu-install-label');
-            const hint = document.getElementById('drawer-install-hint');
-
-            if (isStandaloneApp()) {
-                if (label) label.textContent = 'App ya instalada';
-                if (menuLabel) menuLabel.textContent = 'App ya instalada';
-                if (btn) {
-                    btn.disabled = true;
-                    btn.classList.add('opacity-60', 'cursor-default');
-                }
-                if (menuBtn) {
-                    menuBtn.disabled = true;
-                    menuBtn.classList.add('opacity-60', 'cursor-default');
-                }
-                hint?.classList.add('hidden');
-                return;
-            }
-
-            if (btn) {
-                btn.disabled = false;
-                btn.classList.remove('opacity-60', 'cursor-default');
-            }
-            if (menuBtn) {
-                menuBtn.disabled = false;
-                menuBtn.classList.remove('opacity-60', 'cursor-default');
-            }
-            if (label) label.textContent = 'Instalar como app';
-            if (menuLabel) menuLabel.textContent = 'Instalar como app';
-        }
-
-        async function handleInstallApp() {
-            const hint = document.getElementById('drawer-install-hint');
-            if (isStandaloneApp()) {
-                showToast('Mtaxi ya está instalada');
-                return;
-            }
-
-            if (deferredInstallPrompt) {
-                try {
-                    deferredInstallPrompt.prompt();
-                    const choice = await deferredInstallPrompt.userChoice;
-                    if (choice?.outcome === 'accepted') {
-                        showToast('Acceso directo creado');
-                    }
-                    deferredInstallPrompt = null;
-                    updateInstallDrawerUI();
-                    return;
-                } catch (err) {}
-            }
-
-            if (hint) {
-                const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
-                hint.textContent = isIOS
-                    ? 'Para crear el acceso directo en iPhone: toca Compartir (↑) y elige "Agregar a inicio".'
-                    : 'Para crear el acceso directo: abre el menú del navegador (⋮) y toca "Instalar app" o "Agregar a la pantalla principal".';
-                hint.classList.remove('hidden');
-            }
-            showToast('Usa "Agregar a inicio" en tu navegador');
-        }
-
-        window.addEventListener('beforeinstallprompt', (e) => {
-            e.preventDefault();
-            deferredInstallPrompt = e;
-            updateInstallDrawerUI();
-        });
-
-        window.addEventListener('appinstalled', () => {
-            deferredInstallPrompt = null;
-            updateInstallDrawerUI();
-            showToast('Acceso directo agregado');
-        });
 
         function setUnifiedLoginRole(role) {
             const userInput = document.getElementById('ulogin-user');
@@ -1671,7 +1596,6 @@
             loadLocalData();
             renderClientProfile();
             updateRoleBadges();
-            updateInstallDrawerUI();
             renderMototaxis();
             renderClientTrackingPanel();
             initSupabase();
