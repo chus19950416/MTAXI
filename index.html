@@ -1066,8 +1066,23 @@
                     deferredInstallPrompt.prompt();
                     const choice = await deferredInstallPrompt.userChoice;
                     if (choice?.outcome === 'accepted') {
-                        showToast('Instalando Mtaxi...');
+                        showToast('Acceso directo creado');
                     }
+                    deferredInstallPrompt = null;
+                    updateInstallDrawerUI();
+                    return;
+                } catch (err) {}
+            }
+
+            if (hint) {
+                const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+                hint.textContent = isIOS
+                    ? 'Para crear el acceso directo en iPhone: toca Compartir (↑) y elige "Agregar a inicio".'
+                    : 'Para crear el acceso directo: abre el menú del navegador (⋮) y toca "Instalar app" o "Agregar a la pantalla principal".';
+                hint.classList.remove('hidden');
+            }
+            showToast('Usa "Agregar a inicio" en tu navegador');
+        }
                     deferredInstallPrompt = null;
                     updateInstallDrawerUI();
                     return;
