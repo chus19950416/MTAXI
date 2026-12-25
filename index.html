@@ -836,8 +836,27 @@
                 openClientProfileModal();
                 return;
             }
-            const destino = document.getElementById('trip-dest')?.value.trim() || 'Por confirmar';
-            const origen = document.getElementById('trip-origin')?.value.trim() || 'Ubicación no especificada';
+            const destInput = document.getElementById('trip-dest');
+            const originInput = document.getElementById('trip-origin');
+            const destino = destInput?.value.trim() || '';
+            const origen = originInput?.value.trim() || '';
+
+            if (!destino) {
+                destInput?.focus();
+                destInput?.classList.add('border-red-500');
+                showToast('Debes seleccionar o escribir tu destino');
+                return;
+            }
+            destInput?.classList.remove('border-red-500');
+
+            if (!origen) {
+                originInput?.focus();
+                originInput?.classList.add('border-red-500');
+                showToast('Debes activar el GPS o escribir tu ubicación');
+                return;
+            }
+            originInput?.classList.remove('border-red-500');
+
             const ride = {
                 id: 'r-' + Date.now(),
                 mototaxi_id: taxi.id,
